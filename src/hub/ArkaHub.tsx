@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ArrowUpLeft, CheckCircle2, Download, FileJson, Layers, Sparkles } from "lucide-react";
+import { ArrowUpLeft, CheckCircle2, Download, FileJson, Layers, Loader2, Sparkles } from "lucide-react";
 import { CustomCursor } from "../shared/motion/CustomCursor";
 import { KineticText, Magnetic, Marquee, Reveal, SplitText } from "../shared/motion/MotionPrimitives";
 import { Drawer, RouteMeta, useRouteTransition } from "../shared/components/UiPrimitives";
@@ -125,8 +125,25 @@ const BRAND_WORLDS: BrandWorld[] = [
       accent: "#A93556",
       secondary: "#F7F4F1",
     },
-    spanClass: "lg:col-span-12 lg:row-span-1",
+    spanClass: "lg:col-span-6 lg:row-span-1",
     summary: "انتخاب شید و تناژ رنگ زنده روی هر محصول، روتین‌های سه‌مرحله‌ای مراقبت پوست با تخفیف ست و راهنمای ترکیبات فعال.",
+  },
+  {
+    id: "liquid",
+    route: "/liquid",
+    title: "آرکا گلس استور (شیشه مایع)",
+    navLabel: "لیکویید گلس",
+    subtitle: "فروشگاه سخت‌افزار اپتیکی و آکوستیک شفاف",
+    englishTag: "Refractive Glass · 07",
+    styleLabel: "شیشه مایع نورشکن · نوار پایین موبایل",
+    palette: {
+      bg: "#EAF4FC",
+      fg: "#08182B",
+      accent: "#0284C7",
+      secondary: "#06B6D4",
+    },
+    spanClass: "lg:col-span-6 lg:row-span-1",
+    summary: "شیشه مایع با شکست نور واقعی SVG، آزمایشگاه ضریب شکست (IOR)، هدر معلق دسکتاپ و هدر اصلی پایین موبایل لیکویید گلس.",
   },
 ];
 
@@ -137,6 +154,112 @@ export default function ArkaHub() {
   const [orderDrawerOpen, setOrderDrawerOpen] = useState(false);
   const [orderSubmitted, setOrderSubmitted] = useState(false);
   const [orderForm, setOrderForm] = useState({ name: "", brand: "", phone: "", note: "" });
+  const [wpDownloading, setWpDownloading] = useState(false);
+  const [wpDownloadProgress, setWpDownloadProgress] = useState<string | null>(null);
+  const [wpDownloadError, setWpDownloadError] = useState<string | null>(null);
+
+  const triggerBlobSave = (bytes: Uint8Array, filename: string) => {
+    const safeCopy = new Uint8Array(bytes.byteLength);
+    safeCopy.set(bytes);
+    const blob = new Blob([safeCopy], { type: "application/zip" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    window.setTimeout(() => {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 1500);
+  };
+
+  const isValidZipBytes = (bytes: Uint8Array) =>
+    bytes.byteLength > 1024 && bytes[0] === 0x50 && bytes[1] === 0x4b;
+
+  const handleDownloadWpTheme = async () => {
+    if (wpDownloading) return;
+    setWpDownloading(true);
+    setWpDownloadError(null);
+    setWpDownloadProgress("در حال دریافت بسته کامل...");
+
+    try {
+      let finalBytes: Uint8Array | null = null;
+
+      try {
+        const res = await fetch("/api/export-wordpress-theme", {
+          cache: "no-store",
+          credentials: "same-origin",
+        });
+        const expectedHeader = Number(res.headers.get("X-Zip-Size") || res.headers.get("Content-Length") || 0);
+        if (res.ok) {
+          const buf = new Uint8Array(await res.arrayBuffer());
+          const sizeMatches = !expectedHeader || buf.byteLength === expectedHeader;
+          if (isValidZipBytes(buf) && sizeMatches) {
+            finalBytes = buf;
+          }
+        }
+      } catch {
+        // Fallback to chunked download below
+      }
+
+      if (!finalBytes) {
+        const infoRes = await fetch("/api/export-wordpress-theme/info", {
+          cache: "no-store",
+          credentials: "same-origin",
+        });
+        if (!infoRes.ok) {
+          throw new Error("دریافت اطلاعات فایل قالب از سرور ناموفق بود.");
+        }
+        const { size } = (await infoRes.json()) as { size: number };
+        if (!size || size <= 0) {
+          throw new Error("حجم فایل قالب نامعتبر است.");
+        }
+
+        const chunkSize = 3 * 1024 * 1024;
+        const combined = new Uint8Array(size);
+        let offset = 0;
+
+        while (offset < size) {
+          const len = Math.min(chunkSize, size - offset);
+          const pct = Math.min(99, Math.round((offset / size) * 100));
+          setWpDownloadProgress(`در حال دریافت (${toFa(pct)}٪)...`);
+
+          const partRes = await fetch(
+            `/api/export-wordpress-theme?offset=${offset}&length=${len}`,
+            { cache: "no-store", credentials: "same-origin" }
+          );
+          if (!partRes.ok) {
+            throw new Error("خطا در دریافت بخشی از فایل نصبی قالب.");
+          }
+          const partBytes = new Uint8Array(await partRes.arrayBuffer());
+          if (partBytes.byteLength === 0) {
+            throw new Error("پاسخ خالی از سرور دریافت شد.");
+          }
+          combined.set(partBytes, offset);
+          offset += partBytes.byteLength;
+        }
+
+        if (!isValidZipBytes(combined) || offset !== size) {
+          throw new Error("فایل ZIP دریافت‌شده کامل نیست.");
+        }
+        finalBytes = combined;
+      }
+
+      triggerBlobSave(finalBytes, "arka-wp-theme.zip");
+      const mb = (finalBytes.byteLength / (1024 * 1024)).toFixed(1);
+      setWpDownloadProgress(`آماده شد (${toFa(mb)} مگابایت)`);
+      window.setTimeout(() => setWpDownloadProgress(null), 4000);
+    } catch (err) {
+      setWpDownloadProgress(null);
+      setWpDownloadError(
+        err instanceof Error ? err.message : "خطا در دانلود فایل قالب وردپرس."
+      );
+    } finally {
+      setWpDownloading(false);
+    }
+  };
 
   const handleEnterBrand = (world: BrandWorld) => {
     setTransitionColor(world.palette.accent);
@@ -148,8 +271,8 @@ export default function ArkaHub() {
   return (
     <div className="min-h-screen bg-[#070709] text-[#FAFAFA] relative overflow-x-hidden selection:bg-white selection:text-black">
       <RouteMeta
-        title="آرکا | شش برند، شش دنیای متفاوت"
-        description="نمایشگاه تعاملی شش وب‌سایت پرچم‌دار استودیو آرکا در حوزه‌های سالن زیبایی، طلا و جواهر، داروخانه، دیجیتال، کافه رُستری و فروشگاه لوازم آرایشی."
+        title="آرکا | هفت برند، هفت دنیای متفاوت"
+        description="نمایشگاه تعاملی هفت وب‌سایت پرچم‌دار استودیو آرکا با صفحات مجزا، هدر و فوتر اختصاصی و سئو ایزوله در وردپرس و المنتور."
         schemaType="WebSite"
       />
       <CustomCursor accentColor="#FFFFFF" />
@@ -180,14 +303,19 @@ export default function ArkaHub() {
           ))}
         </nav>
         <div className="flex items-center gap-2.5 shrink-0">
-          <a
-            href="/api/export-wordpress-theme"
-            download="arka-wp-theme.zip"
-            className="px-4 py-2.5 rounded-full bg-emerald-500 text-zinc-950 text-xs font-extrabold hover:bg-emerald-400 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+          <button
+            type="button"
+            onClick={handleDownloadWpTheme}
+            disabled={wpDownloading}
+            className="px-4 py-2.5 rounded-full bg-emerald-500 text-zinc-950 text-xs font-extrabold hover:bg-emerald-400 disabled:opacity-70 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Download className="w-3.5 h-3.5" />
-            <span>دانلود قالب وردپرس + المنتور</span>
-          </a>
+            {wpDownloading ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Download className="w-3.5 h-3.5" />
+            )}
+            <span>{wpDownloadProgress ?? "دانلود قالب وردپرس + المنتور"}</span>
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -207,7 +335,7 @@ export default function ArkaHub() {
           <span>استودیو تجربه وب آرکا</span>
           <span aria-hidden="true">·</span>
           <span className="font-latin-serif italic text-sm text-zinc-300">
-            Six Flagship Digital Worlds
+            Seven Flagship Digital Worlds
           </span>
           <span aria-hidden="true">·</span>
           <span>نسخه نمایشگاهی {toFa(1405)}</span>
@@ -222,11 +350,11 @@ export default function ArkaHub() {
         <div className="mt-6 flex flex-col md:flex-row md:items-end justify-between gap-6 border-t border-white/10 pt-6">
           <SplitText
             as="p"
-            text="شش برند، شش دنیای متفاوت"
+            text="هفت برند، هفت دنیای متفاوت"
             className="text-2xl sm:text-3xl md:text-4xl font-bold text-white"
           />
           <p className="text-sm text-zinc-400 max-w-md leading-relaxed">
-            هر کدام از این شش وب‌سایت با هویت بصری، تایپوگرافی، ریتم حرکتی و ابزارهای تعاملی مستقل طراحی و مهندسی شده است. برای ورود، روی هر دنیا کلیک کنید.
+            هر کدام از این هفت وب‌سایت دارای صفحات مجزا (خانه، فروشگاه، درباره ما و تماس با ما)، هدر و فوتر قابل ویرایش در المنتور و پایگاه‌داده و سئو کاملاً ایزوله است.
           </p>
         </div>
       </section>
@@ -237,10 +365,11 @@ export default function ArkaHub() {
           items={[
             "خانه زیبایی آرکا · Pop Atelier",
             "طلا و جواهری آرکا · Royal Maison",
-            "داروخانه آرکا · Clinical Pharmacy",
+            "داروخانه مدرن آرکا · Rounded Pill Header",
             "دیجیتال آرکا · Tech Marketplace",
             "کافه و رُستری آرکا · Roastery Editorial",
             "آرکا بیوتی استور · Cosmetics & Skincare",
+            "آرکا گلس استور · Liquid Glass Store",
           ]}
           itemClassName="text-xs md:text-sm font-medium text-zinc-300"
         />
@@ -342,19 +471,31 @@ export default function ArkaHub() {
                 دانلود پکیج کامل قالب وردپرس آرکا پرو (.zip)
               </h2>
               <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
-                شامل ۸ ویجت اختصاصی «آرکا استودیو» در المنتور (ویرایش ۱۰۰٪ متن‌ها، دکمه‌ها، رنگ‌ها، جابه‌جایی ستون‌ها، لیست محصولات ووکامرس و ابزارهای تعاملی)، سازگاری کامل با ووکامرس تومان/راست‌چین، تصاویر آماده و درون‌ریزی یک‌کلیکی هر ۶ دمو بدون تغییر ظاهر.
+                شامل ویجت‌های اختصاصی کانتینری «آرکا استودیو» در المنتور، قالب هدر و فوتر قابل ویرایش مجزا برای هر دمو، ایزولاسیون کامل محصولات ووکامرس و سئو هر برند و درون‌ریزی یک‌کلیکی صفحات خانه، فروشگاه، درباره ما و تماس با ما برای هر ۷ دمو.
               </p>
             </div>
 
             <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-3 shrink-0">
-              <a
-                href="/api/export-wordpress-theme"
-                download="arka-wp-theme.zip"
-                className="px-6 py-4 rounded-2xl bg-emerald-500 text-zinc-950 font-black text-sm hover:bg-emerald-400 transition-colors inline-flex items-center justify-center gap-2.5 whitespace-nowrap"
+              <button
+                type="button"
+                onClick={handleDownloadWpTheme}
+                disabled={wpDownloading}
+                className="px-6 py-4 rounded-2xl bg-emerald-500 text-zinc-950 font-black text-sm hover:bg-emerald-400 disabled:opacity-70 transition-colors inline-flex items-center justify-center gap-2.5 whitespace-nowrap cursor-pointer"
               >
-                <Download className="w-4 h-4" />
-                <span>دانلود فایل نصبی قالب (arka-wp-theme.zip)</span>
-              </a>
+                {wpDownloading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Download className="w-4 h-4" />
+                )}
+                <span>
+                  {wpDownloadProgress ?? "دانلود فایل نصبی قالب (arka-wp-theme.zip)"}
+                </span>
+              </button>
+              {wpDownloadError ? (
+                <span className="text-xs text-rose-400 text-center lg:text-left">
+                  {wpDownloadError}
+                </span>
+              ) : null}
               <span className="text-[11px] text-zinc-400 text-center lg:text-left">
                 مسیر نصب: پیشخوان وردپرس ← نمایش ← پوسته‌ها ← بارگذاری پوسته
               </span>
@@ -567,6 +708,32 @@ function BrandMiniPreview({
           <circle cx="130" cy="100" r="34" fill="none" stroke={accent} strokeWidth="1.8" />
           <circle cx="130" cy="100" r="22" fill={secondary} stroke={accent} strokeWidth="1" />
         </svg>
+      </div>
+    );
+  }
+
+  if (worldId === "liquid") {
+    return (
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div
+          className="absolute -left-6 -bottom-6 w-52 h-52 rounded-full blur-2xl opacity-60 transition-transform duration-700"
+          style={{
+            background: `radial-gradient(circle, ${secondary}, transparent 70%)`,
+            transform: active ? "scale(1.15)" : "scale(1)",
+          }}
+        />
+        <div
+          className="hidden sm:flex items-center gap-2 absolute left-6 bottom-6 px-4 py-2 rounded-full border border-white/90 shadow-lg backdrop-blur-xl transition-transform duration-500"
+          style={{
+            background: "rgba(255,255,255,0.68)",
+            transform: active ? "translateY(-4px)" : "translateY(0)",
+          }}
+        >
+          <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: accent }} />
+          <span className="font-mono-tech text-[11px] font-bold" style={{ color: "#08182B" }}>
+            Liquid Glass · IOR 1.52
+          </span>
+        </div>
       </div>
     );
   }

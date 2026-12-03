@@ -5,15 +5,17 @@ import { getWpCoreFiles } from "./wpCoreFiles.ts";
 import { getWpCssAndJs } from "./wpCssAndJs.ts";
 import { getWpWidgetsPart1 } from "./wpWidgetsPart1.ts";
 import { getWpWidgetsPart2 } from "./wpWidgetsPart2.ts";
+import { getWpWidgetsPart3 } from "./wpWidgetsPart3.ts";
 import {
   getElementorTemplateMap,
+  getDemoPartsMap,
   getWpTemplatesAndImporter,
 } from "./wpElementorTemplates.ts";
 
 let cachedZipBuffer: Buffer | null = null;
 
 export async function buildArkaWpThemeZip(projectRoot: string): Promise<Buffer> {
-  if (cachedZipBuffer) {
+  if (process.env.NODE_ENV === "production" && cachedZipBuffer) {
     return cachedZipBuffer;
   }
 
@@ -28,6 +30,7 @@ export async function buildArkaWpThemeZip(projectRoot: string): Promise<Buffer> 
     ...getWpCssAndJs(),
     ...getWpWidgetsPart1(),
     ...getWpWidgetsPart2(),
+    ...getWpWidgetsPart3(),
     ...getWpTemplatesAndImporter(),
   };
 
@@ -47,18 +50,34 @@ export async function buildArkaWpThemeZip(projectRoot: string): Promise<Buffer> 
     }
   }
 
-  cachedZipBuffer = await zip.generateAsync({
+  const zipBuf = await zip.generateAsync({
     type: "nodebuffer",
     compression: "DEFLATE",
     compressionOptions: { level: 6 },
   });
 
-  return cachedZipBuffer;
+  if (process.env.NODE_ENV === "production") {
+    cachedZipBuffer = zipBuf;
+  }
+
+  return zipBuf;
 }
 
 export function getSingleElementorTemplate(
-  demoKey: string
+  demoKey: string,
+  part?: string
 ): { filename: string; json: string } | null {
+  if (part) {
+    const partsMap = getDemoPartsMap();
+    const demoParts = partsMap[demoKey as keyof typeof partsMap];
+    if (demoParts && Object.prototype.hasOwnProperty.call(demoParts, part)) {
+      return {
+        filename: `arka-elementor-${demoKey}-${part}.json`,
+        json: demoParts[part as keyof typeof demoParts],
+      };
+    }
+    return null;
+  }
   const templates = getElementorTemplateMap();
   if (!Object.prototype.hasOwnProperty.call(templates, demoKey)) {
     return null;

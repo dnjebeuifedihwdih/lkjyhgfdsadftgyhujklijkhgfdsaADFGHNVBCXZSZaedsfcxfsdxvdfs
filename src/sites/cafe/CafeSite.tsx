@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from "react";
+import { useParams } from "react-router-dom";
 import { MapPin, ShoppingBag } from "lucide-react";
 import "./theme.css";
 import { CAFE_CONFIG } from "./config";
 import { BrewCalculatorLab, CafeCartDrawer } from "./components/CafeInteractive";
 import { StoriesRail } from "../../shared/components/Stories";
-import { BackToArkaPill, RouteMeta, SafeImage } from "../../shared/components/UiPrimitives";
+import { BackToArkaPill, RouteMeta, SafeImage, useRouteTransition } from "../../shared/components/UiPrimitives";
+import { DemoContactPanel, DemoPageKey, normalizeDemoPage } from "../../shared/components/DemoSubpages";
 import { SearchGroundingWidget } from "../../shared/components/SearchGroundingWidget";
 import { formatToman, toFa } from "../../shared/utils/persian";
 import { useLenisScroll } from "../../shared/motion/LenisProvider";
@@ -25,6 +27,9 @@ function TastingDots({ count }: { count: number }) {
 }
 
 export default function CafeSite() {
+  const { page } = useParams<{ page?: string }>();
+  const activePage: DemoPageKey = normalizeDemoPage(page);
+  const go = useRouteTransition();
   const { scrollTo } = useLenisScroll();
   const [roastFilter, setRoastFilter] = useState("همه");
   const [selectedWeight, setSelectedWeight] = useState<250 | 500 | 1000>(250);
@@ -53,11 +58,46 @@ export default function CafeSite() {
     setCartOpen(true);
   };
 
+  const navigatePage = (next: DemoPageKey, anchor?: string) => {
+    const target = next === "home" ? "/cafe" : `/cafe/${next}`;
+    go(target);
+    window.setTimeout(() => {
+      if (anchor) scrollTo(anchor, -70);
+      else window.scrollTo({ top: 0, behavior: "smooth" });
+    }, 60);
+  };
+
+  const navLinks: { key: DemoPageKey; label: string }[] = [
+    { key: "home", label: "خانه" },
+    { key: "shop", label: "فروشگاه دانه" },
+    { key: "about", label: "درباره رُستری" },
+    { key: "contact", label: "تماس با ما" },
+  ];
+
+  const metaByPage: Record<DemoPageKey, { title: string; desc: string }> = {
+    home: {
+      title: `${CAFE_CONFIG.brand.name} | ${CAFE_CONFIG.brand.tagline}`,
+      desc: CAFE_CONFIG.brand.description,
+    },
+    shop: {
+      title: `فروشگاه دانه‌های تک‌خاستگاه و منوی بار | ${CAFE_CONFIG.brand.name}`,
+      desc: "خرید آنلاین دانه قهوه تازه‌رُست اتیوپی و کلمبیا با انتخاب آسیاب دلخواه.",
+    },
+    about: {
+      title: `درباره رُستری تخصصی آرکا و آزمایشگاه دم‌آوری | ${CAFE_CONFIG.brand.name}`,
+      desc: "آشنایی با استانداردهای رُست صبحگاهی، امتیاز +۸۸ SCA و فرمول دم‌آوری V60.",
+    },
+    contact: {
+      title: `تماس و نشانی عمارت کافه | ${CAFE_CONFIG.brand.name}`,
+      desc: `نشانی حضوری و سفارش اشتراک ماهانه قهوه: ${CAFE_CONFIG.brand.address}`,
+    },
+  };
+
   return (
     <div className="cafe-theme min-h-screen relative overflow-x-hidden pb-14 sm:pb-0">
       <RouteMeta
-        title={`${CAFE_CONFIG.brand.name} | ${CAFE_CONFIG.brand.tagline}`}
-        description={CAFE_CONFIG.brand.description}
+        title={metaByPage[activePage].title}
+        description={metaByPage[activePage].desc}
         schemaType="CafeOrCoffeeShop"
         schemaData={{
           telephone: CAFE_CONFIG.brand.phone,
@@ -69,24 +109,35 @@ export default function CafeSite() {
       {/* CENTERED WORDMARK EDITORIAL ROASTERY HEADER */}
       <header className="sticky top-0 z-50 bg-[#FAF7F2]/95 backdrop-blur-sm border-b-2 border-[#3E271E]">
         <div className="max-w-[1380px] mx-auto px-5 md:px-10 h-16 grid grid-cols-3 items-center">
-          <nav className="hidden md:flex items-center gap-6 text-xs font-bold text-[#3E271E]">
-            <button type="button" onClick={() => scrollTo("#cafe-beans", -70)} className="hover:text-[#243A2E] whitespace-nowrap">
-              دانه‌های تک‌خاستگاه
-            </button>
-            <button type="button" onClick={() => scrollTo("#cafe-menu", -70)} className="hover:text-[#243A2E] whitespace-nowrap">
-              منوی کافه بار
-            </button>
+          <nav className="hidden md:flex items-center gap-5 text-xs font-bold text-[#3E271E]">
+            {navLinks.slice(0, 2).map((n) => (
+              <button
+                key={n.key}
+                type="button"
+                onClick={() => navigatePage(n.key)}
+                className={activePage === n.key ? "text-[#243A2E] underline underline-offset-4 whitespace-nowrap" : "hover:text-[#243A2E] whitespace-nowrap"}
+              >
+                {n.label}
+              </button>
+            ))}
           </nav>
           <div className="md:hidden" />
 
-          <a href="#/cafe" className="font-classic-display text-2xl md:text-3xl font-bold text-[#3E271E] text-center whitespace-nowrap">
+          <button type="button" onClick={() => navigatePage("home")} className="font-classic-display text-2xl md:text-3xl font-bold text-[#3E271E] text-center whitespace-nowrap">
             {CAFE_CONFIG.brand.name}
-          </a>
+          </button>
 
-          <div className="flex items-center justify-end gap-6 text-xs font-bold">
-            <button type="button" onClick={() => scrollTo("#cafe-brew", -70)} className="hidden md:inline hover:text-[#243A2E] whitespace-nowrap">
-              دستور دم‌آوری
-            </button>
+          <div className="flex items-center justify-end gap-5 text-xs font-bold">
+            {navLinks.slice(2).map((n) => (
+              <button
+                key={n.key}
+                type="button"
+                onClick={() => navigatePage(n.key)}
+                className={activePage === n.key ? "hidden md:inline text-[#243A2E] underline underline-offset-4 whitespace-nowrap" : "hidden md:inline hover:text-[#243A2E] whitespace-nowrap"}
+              >
+                {n.label}
+              </button>
+            ))}
             <button
               type="button"
               onClick={() => setCartOpen(true)}
@@ -99,6 +150,8 @@ export default function CafeSite() {
         </div>
       </header>
 
+      {activePage === "home" ? (
+      <>
       {/* FULL-BLEED BROADSHEET SPLIT HERO (Clean, Edge-to-Edge, Unboxed) */}
       <section className="border-b border-[#3E271E]/25">
         <div className="max-w-[1380px] mx-auto grid lg:grid-cols-12 items-stretch">
@@ -356,6 +409,113 @@ export default function CafeSite() {
       </section>
 
       {/* BOTANICAL FOREST FOOTER */}
+      </>
+      ) : null}
+
+      {activePage === "shop" ? (
+        <main className="max-w-[1380px] mx-auto px-5 md:px-10 py-12 space-y-10">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-[#3E271E]/25 pb-5">
+            <div>
+              <p className="text-xs font-bold text-[#243A2E]">فروشگاه دانه تازه‌رُست</p>
+              <h1 className="font-classic-display text-3xl md:text-5xl font-bold text-[#3E271E] mt-1">
+                دانه‌های تک‌خاستگاه و منوی بار کافه
+              </h1>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {["همه", "لایت", "مدیوم", "اسپرسو کلاسیک"].map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => setRoastFilter(r)}
+                  className={`px-3.5 py-1.5 text-xs font-bold border ${
+                    roastFilter === r
+                      ? "bg-[#3E271E] text-[#FAF7F2] border-[#3E271E]"
+                      : "bg-white border-[#3E271E]/25 text-[#3E271E]"
+                  }`}
+                >
+                  {r}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-6">
+            {filteredBeans.map((bean) => {
+              const finalPrice = Math.round(bean.price250 * weightMultiplier);
+              return (
+                <article key={bean.id} className="bg-white border border-[#3E271E]/20 grid sm:grid-cols-12 overflow-hidden">
+                  <div className="sm:col-span-5 bg-[#EDE6D9] min-h-[200px]">
+                    <SafeImage src={bean.image} alt={bean.origin} className="w-full h-full object-cover" />
+                  </div>
+                  <div className="sm:col-span-7 p-5 flex flex-col justify-between gap-4">
+                    <div>
+                      <p className="text-[11px] font-bold text-[#243A2E]">رُست {bean.roastLevel} · SCA {bean.scaScore}</p>
+                      <h2 className="font-bold text-lg text-[#3E271E] mt-1">{bean.origin}</h2>
+                      <p className="text-xs text-[#3E271E]/75 mt-2">{bean.notes}</p>
+                    </div>
+                    <div className="flex items-center justify-between pt-3 border-t border-[#3E271E]/15">
+                      <strong className="font-black text-[#243A2E] tabular-nums">{formatToman(finalPrice)}</strong>
+                      <button
+                        type="button"
+                        onClick={() => addBean(bean.origin, bean.price250)}
+                        className="px-4 py-2 bg-[#243A2E] text-[#FAF7F2] text-xs font-bold"
+                      >
+                        افزودن به کیسه
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </main>
+      ) : null}
+
+      {activePage === "about" ? (
+        <main className="max-w-[1380px] mx-auto px-5 md:px-10 py-12 space-y-10">
+          <div className="grid lg:grid-cols-12 gap-8 items-center border border-[#3E271E]/20 bg-white p-6 md:p-10">
+            <div className="lg:col-span-6 space-y-4">
+              <p className="text-xs font-bold text-[#243A2E]">درباره کافه و رُستری تخصصی آرکا</p>
+              <h1 className="font-classic-display text-3xl md:text-5xl font-bold text-[#3E271E]">
+                رُست صبحگاهی، احترام به خاستگاه دانه
+              </h1>
+              <p className="text-sm text-[#3E271E]/80 leading-relaxed">{CAFE_CONFIG.brand.description}</p>
+            </div>
+            <div className="lg:col-span-6">
+              <div className="aspect-[4/3] bg-[#EDE6D9] overflow-hidden">
+                <SafeImage src={CAFE_CONFIG.media.heroRoastery} alt="دم‌آوری قهوه تخصصی در رُستری آرکا" className="w-full h-full object-cover" />
+              </div>
+            </div>
+          </div>
+          <BrewCalculatorLab />
+        </main>
+      ) : null}
+
+      {activePage === "contact" ? (
+        <main className="max-w-[1380px] mx-auto px-5 md:px-10 py-12 space-y-8">
+          <div>
+            <p className="text-xs font-bold text-[#243A2E]">عمارت بهار و سفارش سازمانی</p>
+            <h1 className="font-classic-display text-3xl md:text-5xl font-bold text-[#3E271E] mt-1">تماس با کافه و رُستری آرکا</h1>
+          </div>
+
+          <DemoContactPanel
+            brandName={CAFE_CONFIG.brand.name}
+            phone={CAFE_CONFIG.brand.phone}
+            address={CAFE_CONFIG.brand.address}
+            hours={CAFE_CONFIG.brand.hours}
+            instagram={CAFE_CONFIG.brand.instagram}
+            topics={["سفارش عمده کافه و شرکت‌ها", "اشتراک ماهانه دانه تازه‌رُست", "رزرو میز گروهی عمارت", "سوال درباره آسیاب و دم‌آوری"]}
+            theme={{
+              surfaceClass: "bg-white border border-[#3E271E]/20",
+              inputClass: "bg-[#FAF7F2] border border-[#3E271E]/25 focus:border-[#243A2E] text-[#3E271E]",
+              buttonClass: "bg-[#243A2E] text-[#FAF7F2] hover:opacity-90",
+              accentTextClass: "text-[#243A2E]",
+              mutedTextClass: "text-[#3E271E]/75",
+            }}
+          />
+        </main>
+      ) : null}
+
       <footer className="bg-[#243A2E] text-[#FAF7F2] py-14 px-5 md:px-10 border-t-4 border-[#3E271E]">
         <div className="max-w-[1380px] mx-auto flex flex-col md:flex-row items-start md:items-end justify-between gap-8">
           <div className="space-y-3">
@@ -364,6 +524,13 @@ export default function CafeSite() {
               <MapPin className="w-4 h-4 text-[#EDE6D9]" />
               <span>{CAFE_CONFIG.brand.address}</span>
             </p>
+          </div>
+          <div className="flex flex-wrap gap-5 text-xs font-bold">
+            {navLinks.map((n) => (
+              <button key={n.key} type="button" onClick={() => navigatePage(n.key)} className="hover:underline">
+                {n.label}
+              </button>
+            ))}
           </div>
           <div className="text-xs space-y-1 text-right md:text-left">
             <p className="font-bold">{CAFE_CONFIG.brand.hours}</p>

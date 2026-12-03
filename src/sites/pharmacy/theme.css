@@ -1,24 +1,33 @@
 .pharmacy-theme {
-  --p-mint: #e6f3ef;
-  --p-leaf: #0f6e5b;
-  --p-forest: #0a352c;
-  --p-canvas: #f7faf9;
+  --p-mint: #e8f4f0;
+  --p-leaf: #0e6b58;
+  --p-forest: #092e26;
+  --p-canvas: #f4f7f6;
+  --p-stone: #ebe8e1;
   --p-amber: #b45309;
-  --p-coral: #be123c;
   background-color: var(--p-canvas);
   color: var(--p-forest);
 }
 
+.clinical-pill-header {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(9, 46, 38, 0.12);
+  box-shadow: 0 12px 32px -12px rgba(9, 46, 38, 0.12);
+}
+
 .clinical-surface {
   background-color: #ffffff;
-  border: 1px solid rgba(10, 53, 44, 0.12);
+  border: 1px solid rgba(9, 46, 38, 0.1);
 }
 
 .clinical-card-hover {
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
 }
 
 .clinical-card-hover:hover {
-  border-color: rgba(15, 110, 91, 0.45);
-  box-shadow: 0 10px 24px -12px rgba(10, 53, 44, 0.14);
+  border-color: rgba(14, 107, 88, 0.42);
+  box-shadow: 0 16px 32px -18px rgba(9, 46, 38, 0.16);
+  transform: translateY(-2px);
 }

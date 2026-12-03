@@ -10,6 +10,7 @@ const PharmacySite = lazy(() => import("./sites/pharmacy/PharmacySite"));
 const DigitalSite = lazy(() => import("./sites/digital/DigitalSite"));
 const CafeSite = lazy(() => import("./sites/cafe/CafeSite"));
 const CosmeticsSite = lazy(() => import("./sites/cosmetics/CosmeticsSite"));
+const LiquidSite = lazy(() => import("./sites/liquid/LiquidSite"));
 
 function RouteFallback() {
   return (
@@ -27,20 +28,20 @@ function NotFoundPage() {
       <p className="font-beauty-display text-8xl sm:text-9xl text-zinc-700">۴۰۴</p>
       <h1 className="text-2xl sm:text-3xl font-black">این صفحه در مجموعه آرکا پیدا نشد</h1>
       <p className="text-sm text-zinc-400 max-w-md">
-        می‌توانید به نمایشگاه مرکزی آرکا بازگردید و یکی از شش دنیای سالن زیبایی، طلا و جواهر، داروخانه، دیجیتال، کافه رُستری یا لوازم آرایشی را انتخاب کنید.
+        می‌توانید به نمایشگاه مرکزی آرکا بازگردید و یکی از هفت دنیای سالن زیبایی، طلا و جواهر، داروخانه، دیجیتال، کافه رُستری، لوازم آرایشی یا شیشه مایع را انتخاب کنید.
       </p>
       <button
         type="button"
         onClick={() => go("/")}
         className="px-7 py-3.5 rounded-full bg-white text-black font-bold text-sm"
       >
-        بازگشت به خانه آرکا
+        بازگشت به آرکا
       </button>
     </div>
   );
 }
 
-export default function App() {
+export function App() {
   return (
     <HashRouter>
       <LenisProvider>
@@ -48,11 +49,19 @@ export default function App() {
           <Routes>
             <Route path="/" element={<ArkaHub />} />
             <Route path="/beauty" element={<BeautySite />} />
+            <Route path="/beauty/:page" element={<BeautySite />} />
             <Route path="/gold" element={<GoldSite />} />
+            <Route path="/gold/:page" element={<GoldSite />} />
             <Route path="/pharmacy" element={<PharmacySite />} />
+            <Route path="/pharmacy/:page" element={<PharmacySite />} />
             <Route path="/digital" element={<DigitalSite />} />
+            <Route path="/digital/:page" element={<DigitalSite />} />
             <Route path="/cafe" element={<CafeSite />} />
+            <Route path="/cafe/:page" element={<CafeSite />} />
             <Route path="/cosmetics" element={<CosmeticsSite />} />
+            <Route path="/cosmetics/:page" element={<CosmeticsSite />} />
+            <Route path="/liquid" element={<LiquidSite />} />
+            <Route path="/liquid/:page" element={<LiquidSite />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Suspense>
@@ -60,3 +69,5 @@ export default function App() {
     </HashRouter>
   );
 }
+
+export default App;

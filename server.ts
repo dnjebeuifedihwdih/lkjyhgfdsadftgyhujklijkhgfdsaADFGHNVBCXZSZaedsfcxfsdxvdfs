@@ -33,17 +33,72 @@ async function startServer() {
   const app = express();
   app.use(express.json({ limit: "1mb" }));
 
-  // WordPress + Elementor + WooCommerce Theme ZIP Export
-  app.get("/api/export-wordpress-theme", async (_req, res) => {
+  // WordPress + Elementor + WooCommerce Theme ZIP Metadata
+  app.get("/api/export-wordpress-theme/info", async (_req, res) => {
     try {
       const zipBuffer = await buildArkaWpThemeZip(__dirname);
+      res.setHeader("Cache-Control", "no-store");
+      return res.json({
+        filename: "arka-wp-theme.zip",
+        size: zipBuffer.length,
+      });
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "خطا در آماده‌سازی اطلاعات قالب وردپرس.";
+      return res.status(500).json({ error: message });
+    }
+  });
+
+  // WordPress + Elementor + WooCommerce Theme ZIP Export
+  app.get("/api/export-wordpress-theme", async (req, res) => {
+    try {
+      const zipBuffer = await buildArkaWpThemeZip(__dirname);
+      const total = zipBuffer.length;
+
       res.setHeader("Content-Type", "application/zip");
       res.setHeader(
         "Content-Disposition",
         'attachment; filename="arka-wp-theme.zip"'
       );
-      res.setHeader("Content-Length", String(zipBuffer.length));
-      return res.send(zipBuffer);
+      res.setHeader("Accept-Ranges", "bytes");
+      res.setHeader("X-Zip-Size", String(total));
+      res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+
+      // Support explicit query byte slicing for proxies with small response limits
+      if (req.query.offset !== undefined && req.query.length !== undefined) {
+        const offset = Math.max(0, Number(req.query.offset) || 0);
+        const length = Math.max(0, Number(req.query.length) || 0);
+        const end = Math.min(offset + length, total);
+        if (offset >= total || end <= offset) {
+          return res.status(416).end();
+        }
+        const slice = zipBuffer.subarray(offset, end);
+        res.setHeader("Content-Type", "application/octet-stream");
+        res.setHeader("Content-Length", String(slice.length));
+        return res.status(200).end(slice);
+      }
+
+      const rangeHeader = req.headers.range;
+      if (rangeHeader) {
+        const match = /^bytes=(\d+)-(\d*)$/.exec(rangeHeader);
+        if (match) {
+          const start = Number(match[1]);
+          const end = match[2] ? Math.min(Number(match[2]), total - 1) : total - 1;
+          if (start >= 0 && start < total && start <= end) {
+            const chunk = zipBuffer.subarray(start, end + 1);
+            res.status(206);
+            res.setHeader("Content-Range", `bytes ${start}-${end}/${total}`);
+            res.setHeader("Content-Length", String(chunk.length));
+            return res.end(chunk);
+          }
+          return res.status(416).setHeader("Content-Range", `bytes */${total}`).end();
+        }
+      }
+
+      res.setHeader("Content-Length", String(total));
+      return res.status(200).end(zipBuffer);
     } catch (err) {
       const message =
         err instanceof Error
@@ -54,8 +109,8 @@ async function startServer() {
   });
 
   // Individual Elementor JSON Template Export
-  app.get("/api/export-elementor-template/:demo", (req, res) => {
-    const tpl = getSingleElementorTemplate(req.params.demo);
+  app.get(["/api/export-elementor-template/:demo", "/api/export-elementor-template/:demo/:part"], (req, res) => {
+    const tpl = getSingleElementorTemplate(req.params.demo, req.params.part);
     if (!tpl) {
       return res.status(404).json({ error: "الگوی المنتور مورد نظر یافت نشد." });
     }
@@ -91,6 +146,7 @@ async function startServer() {
         beauty: "پاسخ کوتاه، الهام‌بخش و فارسی درباره ترندهای جدید آرایش، مراقبت پوست و استایل مو ارائه بده.",
         cafe: "پاسخ کوتاه، تخصصی و فارسی درباره خاستگاه دانه‌های قهوه تخصصی، روش‌های دم‌آوری، پروفیل طعمی و ترندهای رُستری ارائه بده.",
         cosmetics: "پاسخ کوتاه، علمی و فارسی درباره ترکیبات مراقبت از پوست، انتخاب رنگ لوازم آرایش و روتین‌های آرایشی ارائه بده.",
+        liquid: "پاسخ کوتاه، دقیق و فارسی درباره طراحی اپتیکی شیشه کریستال، آکوستیک شفاف، نورپردازی مدرن و تجهیزات دسکتاپ ارائه بده.",
       };
 
       const sysInstruction =

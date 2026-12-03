@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { useParams } from "react-router-dom";
 import { Award, CheckCircle2, MapPin, MessageCircle, Phone, ShieldCheck, Sparkles, Truck } from "lucide-react";
 import "./theme.css";
 import { GOLD_CONFIG } from "./config";
@@ -7,12 +8,16 @@ import { GoldPriceCalculator, GoldProduct, GoldProductDrawer, GoldSavingsPlanner
 import { CustomCursor } from "../../shared/motion/CustomCursor";
 import { Reveal, SplitText } from "../../shared/motion/MotionPrimitives";
 import { StoriesRail } from "../../shared/components/Stories";
-import { BackToArkaPill, RouteMeta, SafeImage } from "../../shared/components/UiPrimitives";
+import { BackToArkaPill, RouteMeta, SafeImage, useRouteTransition } from "../../shared/components/UiPrimitives";
+import { DemoContactPanel, DemoPageKey, normalizeDemoPage } from "../../shared/components/DemoSubpages";
 import { SearchGroundingWidget } from "../../shared/components/SearchGroundingWidget";
 import { formatNumberFa, formatToman, toFa } from "../../shared/utils/persian";
 import { useLenisScroll } from "../../shared/motion/LenisProvider";
 
 export default function GoldSite() {
+  const { page } = useParams<{ page?: string }>();
+  const activePage: DemoPageKey = normalizeDemoPage(page);
+  const go = useRouteTransition();
   const { scrollTo } = useLenisScroll();
   const [live18, setLive18] = useState(GOLD_CONFIG.baseGold18Price);
   const [selectedCategory, setSelectedCategory] = useState("همه");
@@ -51,11 +56,46 @@ export default function GoldSite() {
     return raw + ajrat + profit + tax;
   };
 
+  const navigatePage = (next: DemoPageKey, anchor?: string) => {
+    const target = next === "home" ? "/gold" : `/gold/${next}`;
+    go(target);
+    window.setTimeout(() => {
+      if (anchor) scrollTo(anchor, -70);
+      else window.scrollTo({ top: 0, behavior: "smooth" });
+    }, 60);
+  };
+
+  const navLinks: { key: DemoPageKey; label: string }[] = [
+    { key: "home", label: "خانه" },
+    { key: "shop", label: "گنجینه آثار" },
+    { key: "about", label: "کارگاه زرگری" },
+    { key: "contact", label: "تماس و مشاوره" },
+  ];
+
+  const metaByPage: Record<DemoPageKey, { title: string; desc: string }> = {
+    home: {
+      title: `${GOLD_CONFIG.brand.name} | ${GOLD_CONFIG.brand.tagline}`,
+      desc: GOLD_CONFIG.brand.description,
+    },
+    shop: {
+      title: `ویترین آثار طلا، سکه و سرویس عروس | ${GOLD_CONFIG.brand.name}`,
+      desc: "مشاهده و محاسبه آنلاین قیمت جواهرات عیار ۱۸، فیروزه نیشابور و شمش بانکی.",
+    },
+    about: {
+      title: `درباره کارگاه زرگری و منشور اصالت | ${GOLD_CONFIG.brand.name}`,
+      desc: "آشنایی با استانداردهای حکاکی، مهر اتحادیه و مراحل ساخت جواهرات اصیل ایرانی.",
+    },
+    contact: {
+      title: `تماس و تعیین وقت سالن VIP | ${GOLD_CONFIG.brand.name}`,
+      desc: `رزرو مشاوره حضوری و ارتباط با ${GOLD_CONFIG.brand.name}: ${GOLD_CONFIG.brand.address}`,
+    },
+  };
+
   return (
     <div className="gold-theme min-h-screen relative overflow-x-hidden pb-16 sm:pb-0">
       <RouteMeta
-        title={`${GOLD_CONFIG.brand.name} | ${GOLD_CONFIG.brand.tagline}`}
-        description={GOLD_CONFIG.brand.description}
+        title={metaByPage[activePage].title}
+        description={metaByPage[activePage].desc}
         schemaType="JewelryStore"
         schemaData={{
           telephone: GOLD_CONFIG.brand.phone,
@@ -85,32 +125,32 @@ export default function GoldSite() {
       <header className="sticky top-0 z-50 bg-[#081C26]/95 backdrop-blur-md border-b border-[#C9A24B]/30">
         <div className="max-w-[1340px] mx-auto px-5 md:px-10 py-4 flex items-center justify-between gap-6">
           <div className="flex items-center gap-4">
-            <a href="#/gold" className="font-gold-display text-2xl md:text-3xl font-bold text-[#E7CF8E] whitespace-nowrap shrink-0">
+            <button type="button" onClick={() => navigatePage("home")} className="font-gold-display text-2xl md:text-3xl font-bold text-[#E7CF8E] whitespace-nowrap shrink-0">
               {GOLD_CONFIG.brand.name}
-            </a>
+            </button>
             <span className="hidden lg:inline-block font-latin-serif italic text-xs text-[#C9A24B]/70 border-r border-[#C9A24B]/30 pr-4">
               {GOLD_CONFIG.brand.latinTitle}
             </span>
           </div>
 
           <nav className="hidden md:flex items-center gap-7 text-xs font-bold text-[#F5EFE2]/80">
-            <button type="button" onClick={() => scrollTo("#gold-collections", -70)} className="hover:text-[#E7CF8E] transition-colors whitespace-nowrap shrink-0">
-              تالار کلکسیون‌ها
-            </button>
-            <button type="button" onClick={() => scrollTo("#gold-catalog", -70)} className="hover:text-[#E7CF8E] transition-colors whitespace-nowrap shrink-0">
-              گنجینه آثار
-            </button>
-            <button type="button" onClick={() => scrollTo("#gold-calculator", -70)} className="hover:text-[#E7CF8E] transition-colors whitespace-nowrap shrink-0">
-              ترازوی قیمت و اجرت
-            </button>
-            <button type="button" onClick={() => scrollTo("#gold-craft", -70)} className="hover:text-[#E7CF8E] transition-colors whitespace-nowrap shrink-0">
-              کارگاه زرگری
-            </button>
+            {navLinks.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => navigatePage(item.key)}
+                className={`transition-colors whitespace-nowrap shrink-0 ${
+                  activePage === item.key ? "text-[#E7CF8E] border-b border-[#E7CF8E] pb-1" : "hover:text-[#E7CF8E]"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
           </nav>
 
           <button
             type="button"
-            onClick={() => scrollTo("#gold-consult", -70)}
+            onClick={() => navigatePage("contact")}
             className="px-5 py-2.5 border border-[#C9A24B] bg-[#C9A24B] text-[#081C26] text-xs font-bold hover:bg-[#F5EFE2] transition-colors whitespace-nowrap shrink-0"
           >
             وقت مشاوره حضوری
@@ -118,6 +158,8 @@ export default function GoldSite() {
         </div>
       </header>
 
+      {activePage === "home" ? (
+      <>
       {/* ARCHITECTURAL MUSEUM HERO */}
       <section className="relative py-12 md:py-16 border-b border-[#C9A24B]/20 overflow-hidden">
         <GirihBackdrop opacity={0.04} />
@@ -556,18 +598,146 @@ export default function GoldSite() {
           </div>
         </div>
       </section>
+      </>
+      ) : null}
+
+      {activePage === "shop" ? (
+        <main className="max-w-[1340px] mx-auto px-5 md:px-10 py-12 space-y-10">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[#C9A24B]/25 pb-6">
+            <div>
+              <p className="text-xs text-[#2BA8A0] font-bold mb-1.5">فروشگاه و کاتالوگ اختصاصی زرگری</p>
+              <h1 className="font-gold-display text-3xl md:text-5xl font-bold text-[#E7CF8E]">گنجینه آثار آماده تحویل</h1>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {["همه", "انگشتر", "دستبند", "گوشواره", "سرویس عروس", "النگو", "سکه و شمش"].map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`px-3.5 py-2 text-xs font-bold border transition-colors ${
+                    selectedCategory === cat
+                      ? "bg-[#C9A24B] text-[#081C26] border-[#C9A24B]"
+                      : "border-[#C9A24B]/30 text-[#F5EFE2]/80 hover:border-[#C9A24B]"
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredProducts.map((product) => (
+              <article
+                key={product.id}
+                onClick={() => setActiveProduct(product)}
+                className="group cursor-pointer bg-[#06141B] border border-[#C9A24B]/30 hover:border-[#C9A24B] transition-colors flex flex-col"
+              >
+                <div className="aspect-[4/3] overflow-hidden bg-[#040D12] relative border-b border-[#C9A24B]/20">
+                  <SafeImage src={product.image} alt={product.name} className="w-full h-full group-hover:scale-105 transition-transform duration-500" />
+                  <span className="absolute top-3 right-3 px-2.5 py-1 bg-[#051118]/90 border border-[#C9A24B]/40 font-mono-tech text-[11px] text-[#E7CF8E]">
+                    {product.code}
+                  </span>
+                </div>
+                <div className="p-6 flex-1 flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between text-[11px] text-[#2BA8A0] border-b border-white/10 pb-2 mb-3">
+                      <span>{product.category}</span>
+                      <span className="tabular-nums">عیار {toFa(product.karat)} · {formatNumberFa(product.weight, 1)} گرم</span>
+                    </div>
+                    <h2 className="font-gold-title text-xl font-bold text-[#F5EFE2]">{product.name}</h2>
+                    <p className="text-xs text-[#F5EFE2]/70 mt-2 leading-relaxed">{product.description}</p>
+                  </div>
+                  <div className="mt-5 pt-4 border-t border-[#C9A24B]/25 flex items-center justify-between">
+                    <span className="font-bold text-sm text-[#E7CF8E] tabular-nums">{formatToman(calcEstimatedPrice(product))}</span>
+                    <span className="px-3 py-1.5 border border-[#C9A24B]/40 text-xs font-bold">شناسنامه اثر</span>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <GoldPriceCalculator liveBase18={live18} />
+        </main>
+      ) : null}
+
+      {activePage === "about" ? (
+        <main className="max-w-[1340px] mx-auto px-5 md:px-10 py-12 space-y-12">
+          <div className="grid lg:grid-cols-12 gap-10 items-center border border-[#C9A24B]/30 bg-[#06141B] p-6 md:p-10">
+            <div className="lg:col-span-6 space-y-5">
+              <p className="text-xs text-[#2BA8A0] font-bold">درباره خانه زرگری آرکا</p>
+              <h1 className="font-gold-display text-4xl md:text-5xl font-bold text-[#E7CF8E] leading-tight">
+                میراث قلم‌زنی و حکاکی دقیق در عیار استاندارد
+              </h1>
+              <p className="text-sm text-[#F5EFE2]/80 leading-relaxed">{GOLD_CONFIG.brand.description}</p>
+              <p className="text-xs text-[#C9A24B] font-bold">{GOLD_CONFIG.brand.unionCode}</p>
+            </div>
+            <div className="lg:col-span-6">
+              <div className="aspect-[4/3] border border-[#C9A24B]/40 overflow-hidden">
+                <SafeImage src={GOLD_CONFIG.media.heroCraft} alt="کارگاه ساخت جواهرات آرکا" className="w-full h-full object-cover" />
+              </div>
+            </div>
+          </div>
+
+          <div className="grid md:grid-cols-4 border border-[#C9A24B]/35 divide-y md:divide-y-0 md:divide-x md:divide-x-reverse divide-[#C9A24B]/30 bg-[#06141B]">
+            {GOLD_CONFIG.craftChapters.map((ch) => (
+              <div key={ch.num} className="p-6 space-y-3">
+                <span className="font-gold-display text-3xl text-[#C9A24B]">{ch.num}</span>
+                <h2 className="font-gold-title text-xl font-bold text-[#F5EFE2]">{ch.title}</h2>
+                <p className="text-xs text-[#F5EFE2]/75 leading-relaxed">{ch.text}</p>
+              </div>
+            ))}
+          </div>
+        </main>
+      ) : null}
+
+      {activePage === "contact" ? (
+        <main className="max-w-[1340px] mx-auto px-5 md:px-10 py-12 space-y-8">
+          <div>
+            <p className="text-xs text-[#2BA8A0] font-bold">تماس و رزرو سالن اختصاصی</p>
+            <h1 className="font-gold-display text-4xl md:text-5xl font-bold text-[#E7CF8E] mt-1">ارتباط با گالری طلا و جواهر آرکا</h1>
+          </div>
+
+          <DemoContactPanel
+            brandName={GOLD_CONFIG.brand.name}
+            phone={GOLD_CONFIG.brand.phone}
+            address={GOLD_CONFIG.brand.address}
+            hours={GOLD_CONFIG.brand.hours}
+            instagram={GOLD_CONFIG.brand.instagram}
+            topics={["رزرو پرو سرویس عروس VIP", "سفارش ساخت و حکاکی اختصاصی", "استعلام نرخ شمش و بازخرید", "پیگیری مرسوله بیمه‌شده"]}
+            theme={{
+              surfaceClass: "bg-[#06141B] border border-[#C9A24B]/40",
+              inputClass: "bg-white/5 border border-[#C9A24B]/35 focus:border-[#C9A24B] text-[#F5EFE2]",
+              buttonClass: "bg-[#C9A24B] text-[#081C26] hover:bg-[#E7CF8E] transition-colors",
+              accentTextClass: "text-[#E7CF8E]",
+              mutedTextClass: "text-[#F5EFE2]/75",
+            }}
+          />
+        </main>
+      ) : null}
 
       {/* ARCHITECTURAL COLOPHON FOOTER */}
       <footer className="bg-[#051118] border-t border-[#C9A24B]/35 py-12 px-5 md:px-10">
         <div className="max-w-[1340px] mx-auto grid md:grid-cols-12 gap-8 items-start text-xs">
-          <div className="md:col-span-5 space-y-2">
+          <div className="md:col-span-4 space-y-2">
             <p className="font-gold-display text-3xl text-[#E7CF8E]">{GOLD_CONFIG.brand.name}</p>
             <p className="text-[#F5EFE2]/70 leading-relaxed max-w-sm">
               {GOLD_CONFIG.brand.description}
             </p>
           </div>
 
-          <div className="md:col-span-4 space-y-2 border-r border-[#C9A24B]/20 pr-5">
+          <div className="md:col-span-2 space-y-2 border-r border-[#C9A24B]/20 pr-5">
+            <p className="font-bold text-[#E7CF8E]">صفحات گالری</p>
+            <div className="flex flex-col items-start gap-1.5">
+              {navLinks.map((n) => (
+                <button key={n.key} type="button" onClick={() => navigatePage(n.key)} className="text-[#F5EFE2]/75 hover:text-[#E7CF8E]">
+                  {n.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="md:col-span-3 space-y-2 border-r border-[#C9A24B]/20 pr-5">
             <p className="font-bold text-[#E7CF8E]">نشانی شعب و ساعت پذیرش</p>
             <p className="text-[#F5EFE2]/80 flex items-start gap-2">
               <MapPin className="w-4 h-4 text-[#2BA8A0] shrink-0 mt-0.5" />

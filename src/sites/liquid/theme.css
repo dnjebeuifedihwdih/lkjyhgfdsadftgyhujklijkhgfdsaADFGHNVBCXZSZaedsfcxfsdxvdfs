@@ -1,0 +1,74 @@
+.liquid-theme {
+  --lq-bg: #eef5fb;
+  --lq-ink: #08182b;
+  --lq-cyan: #0284c7;
+  --lq-aqua: #06b6d4;
+  --lq-amber: #d97706;
+  background-color: var(--lq-bg);
+  color: var(--lq-ink);
+  position: relative;
+}
+
+.liquid-ambient-caustics {
+  background:
+    radial-gradient(62% 48% at 84% 10%, rgba(14, 165, 233, 0.24) 0%, transparent 65%),
+    radial-gradient(48% 42% at 14% 24%, rgba(6, 182, 212, 0.22) 0%, transparent 62%),
+    radial-gradient(50% 44% at 72% 72%, rgba(245, 158, 11, 0.14) 0%, transparent 65%),
+    linear-gradient(180deg, #eff6fc 0%, #e4eff9 52%, #edf4fb 100%);
+}
+
+/* True Optical Refractive Liquid Glass Surface */
+.liquid-glass-panel {
+  position: relative;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 255, 255, 0.44) 48%,
+    rgba(224, 242, 254, 0.56) 100%
+  );
+  backdrop-filter: blur(22px) saturate(190%);
+  -webkit-backdrop-filter: blur(22px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.92),
+    inset 0 -1.5px 2px rgba(2, 132, 199, 0.12),
+    0 20px 44px -20px rgba(8, 24, 43, 0.18);
+}
+
+.liquid-glass-dark {
+  position: relative;
+  background: linear-gradient(
+    140deg,
+    rgba(12, 28, 48, 0.84) 0%,
+    rgba(8, 20, 36, 0.74) 100%
+  );
+  backdrop-filter: blur(22px) saturate(175%);
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
+  border: 1px solid rgba(186, 230, 253, 0.26);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 rgba(56, 189, 248, 0.18),
+    0 24px 48px -22px rgba(3, 10, 20, 0.55);
+}
+
+/* Refractive lens highlight shimmer using SVG displacement filter */
+.liquid-refract-lens {
+  filter: url(#arka-liquid-refract);
+}
+
+/* Mobile Bottom Primary Liquid Glass Navigation Bar */
+.liquid-mobile-dock {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(232, 246, 255, 0.64) 50%,
+    rgba(255, 255, 255, 0.76) 100%
+  );
+  backdrop-filter: blur(26px) saturate(210%);
+  -webkit-backdrop-filter: blur(26px) saturate(210%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
+    inset 0 -1.5px 2px rgba(6, 182, 212, 0.18),
+    0 14px 36px -10px rgba(8, 24, 43, 0.24);
+}

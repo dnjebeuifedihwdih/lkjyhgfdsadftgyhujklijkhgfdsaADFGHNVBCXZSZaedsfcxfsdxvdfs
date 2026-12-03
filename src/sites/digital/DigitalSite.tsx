@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { useParams } from "react-router-dom";
 import {
   ChevronDown,
   ChevronLeft,
@@ -23,7 +24,8 @@ import {
   DigitalProduct,
   DigitalProductDetailDrawer,
 } from "./components/DigitalInteractive";
-import { BackToArkaPill, Drawer, RouteMeta, SafeImage } from "../../shared/components/UiPrimitives";
+import { BackToArkaPill, Drawer, RouteMeta, SafeImage, useRouteTransition } from "../../shared/components/UiPrimitives";
+import { DemoContactPanel, DemoPageKey, normalizeDemoPage } from "../../shared/components/DemoSubpages";
 import { formatToman, toFa } from "../../shared/utils/persian";
 import { useLenisScroll } from "../../shared/motion/LenisProvider";
 
@@ -111,6 +113,9 @@ function DigitalRetailCard({
 }
 
 export default function DigitalSite() {
+  const { page } = useParams<{ page?: string }>();
+  const activePage: DemoPageKey = normalizeDemoPage(page);
+  const go = useRouteTransition();
   const { scrollTo } = useLenisScroll();
   const [heroIdx, setHeroIdx] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
@@ -157,11 +162,46 @@ export default function DigitalSite() {
     setCart((prev) => prev.filter((i) => i.id !== id));
   };
 
+  const navigatePage = (next: DemoPageKey, anchor?: string) => {
+    const target = next === "home" ? "/digital" : `/digital/${next}`;
+    go(target);
+    window.setTimeout(() => {
+      if (anchor) scrollTo(anchor, -105);
+      else window.scrollTo({ top: 0, behavior: "smooth" });
+    }, 60);
+  };
+
+  const navLinks: { key: DemoPageKey; label: string }[] = [
+    { key: "home", label: "خانه" },
+    { key: "shop", label: "فروشگاه دیجیتال" },
+    { key: "about", label: "درباره آرکا مال" },
+    { key: "contact", label: "تماس و شعب" },
+  ];
+
+  const metaByPage: Record<DemoPageKey, { title: string; desc: string }> = {
+    home: {
+      title: `${DIGITAL_CONFIG.brand.fullName} | ${DIGITAL_CONFIG.brand.tagline}`,
+      desc: DIGITAL_CONFIG.brand.description,
+    },
+    shop: {
+      title: `فروشگاه لپ‌تاپ، موبایل و اقساط | ${DIGITAL_CONFIG.brand.fullName}`,
+      desc: "خرید آنلاین گوشی پرچم‌دار، لپ‌تاپ مهندسی و گجت با گارانتی ۱۸ ماهه و محاسبه اقساط.",
+    },
+    about: {
+      title: `درباره آرکا مال و ضمانت اصالت | ${DIGITAL_CONFIG.brand.fullName}`,
+      desc: "آشنایی با استانداردهای رجیستری قانونی همتا، خدمات پس از فروش و پاساژ فناوری آرکا.",
+    },
+    contact: {
+      title: `تماس و پشتیبانی فروش اقساطی | ${DIGITAL_CONFIG.brand.fullName}`,
+      desc: `شماره پشتیبانی و نشانی شعبه حضوری ${DIGITAL_CONFIG.brand.fullName}: ${DIGITAL_CONFIG.brand.address}`,
+    },
+  };
+
   return (
     <div className="digital-theme min-h-screen relative overflow-x-hidden">
       <RouteMeta
-        title={`${DIGITAL_CONFIG.brand.fullName} | ${DIGITAL_CONFIG.brand.tagline}`}
-        description={DIGITAL_CONFIG.brand.description}
+        title={metaByPage[activePage].title}
+        description={metaByPage[activePage].desc}
         schemaType="Store"
         schemaData={{
           telephone: DIGITAL_CONFIG.brand.phone,
@@ -174,7 +214,7 @@ export default function DigitalSite() {
       <div className="bg-gradient-to-l from-[#0A34A8] to-[#1E63F5] text-white py-2 px-4 text-xs flex items-center justify-center">
         <button
           type="button"
-          onClick={() => scrollTo("#digital-config", -105)}
+          onClick={() => navigatePage("home", "#digital-config")}
           className="px-4 py-1 rounded-full bg-white text-[#1653E0] font-black text-[11px] inline-flex items-center gap-1.5 hover:bg-blue-50 transition-colors"
         >
           <span>دریافت اعتبار اقساطی</span>
@@ -185,12 +225,12 @@ export default function DigitalSite() {
       {/* 2-ROW MARKETPLACE HEADER */}
       <header className="sticky top-0 z-50 bg-white border-b border-slate-200 shadow-2xs">
         <div className="max-w-[1380px] mx-auto px-4 md:px-8 h-16 flex items-center justify-between gap-4">
-          <a href="#/digital" className="flex items-center gap-2 whitespace-nowrap shrink-0">
+          <button type="button" onClick={() => navigatePage("home")} className="flex items-center gap-2 whitespace-nowrap shrink-0">
             <span className="w-8 h-8 rounded-lg bg-[#1653E0] text-white font-black text-xs flex items-center justify-center">
               IT
             </span>
             <span className="font-black text-lg text-[#0C1F4A]">{DIGITAL_CONFIG.brand.name}</span>
-          </a>
+          </button>
 
           {/* Center Search Input */}
           <div className="flex-1 max-w-xl hidden sm:block">
@@ -236,53 +276,38 @@ export default function DigitalSite() {
         {/* Nav Links Row */}
         <nav className="border-t border-slate-100 bg-white">
           <div className="max-w-[1380px] mx-auto px-4 md:px-8 h-10 flex items-center gap-6 text-xs font-bold text-slate-600 overflow-x-auto digital-scroll-row">
+            {navLinks.map((n) => (
+              <button
+                key={n.key}
+                type="button"
+                onClick={() => navigatePage(n.key)}
+                className={`whitespace-nowrap shrink-0 ${
+                  activePage === n.key ? "text-[#1653E0] font-black" : "hover:text-[#1653E0]"
+                }`}
+              >
+                {n.label}
+              </button>
+            ))}
+            <span aria-hidden="true" className="text-slate-300">|</span>
             <button
               type="button"
-              onClick={() => scrollTo("#digital-cats", -105)}
-              className="inline-flex items-center gap-1.5 text-slate-900 whitespace-nowrap shrink-0"
-            >
-              <Menu className="w-4 h-4 text-[#1653E0]" />
-              <span>دسته‌بندی‌ها</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollTo("#digital-hot", -105)}
+              onClick={() => navigatePage("home", "#digital-hot")}
               className="hover:text-[#1653E0] whitespace-nowrap shrink-0"
             >
               پرفروش‌ترین‌های هفته
             </button>
             <button
               type="button"
-              onClick={() => scrollTo("#digital-laptops", -105)}
-              className="hover:text-[#1653E0] whitespace-nowrap shrink-0"
-            >
-              لپ‌تاپ و اولترابوک
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollTo("#digital-mobiles", -105)}
-              className="hover:text-[#1653E0] whitespace-nowrap shrink-0"
-            >
-              گوشی پرچم‌دار
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollTo("#digital-config", -105)}
+              onClick={() => navigatePage("home", "#digital-config")}
               className="hover:text-[#1653E0] whitespace-nowrap shrink-0"
             >
               محاسبه اقساط
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollTo("#digital-mag", -105)}
-              className="hover:text-[#1653E0] whitespace-nowrap shrink-0"
-            >
-              مجله دیجیتال آرکا
             </button>
           </div>
         </nav>
       </header>
 
+      {activePage === "home" ? (
       <main className="max-w-[1380px] mx-auto px-4 md:px-8 py-6 space-y-8">
         {/* ROYAL BLUE HERO SPLIT CAROUSEL */}
         <section className="relative rounded-2xl overflow-hidden bg-gradient-to-l from-[#0A34A8] via-[#1653E0] to-[#2B70FA] text-white">
@@ -657,6 +682,89 @@ export default function DigitalSite() {
           ))}
         </section>
       </main>
+      ) : null}
+
+      {activePage === "shop" ? (
+        <main className="max-w-[1380px] mx-auto px-4 md:px-8 py-8 space-y-6">
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold text-[#1653E0]">فروشگاه اختصاصی آرکا مال</p>
+              <h1 className="text-2xl md:text-3xl font-black text-[#0C1F4A] mt-1">کاتالوگ گوشی، لپ‌تاپ و تجهیزات جانبی</h1>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {DIGITAL_CONFIG.categories.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => {
+                    setCatFilter(cat.title);
+                    setUseCaseFilter("");
+                  }}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors ${
+                    catFilter === cat.title && !useCaseFilter
+                      ? "bg-[#1653E0] text-white border-[#1653E0]"
+                      : "bg-white text-slate-700 border-slate-200 hover:border-slate-300"
+                  }`}
+                >
+                  {cat.title}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            {filteredProducts.map((p) => (
+              <DigitalRetailCard
+                key={p.id}
+                product={p}
+                showLaptopSpecs={p.category === "لپ‌تاپ و تبلت"}
+                onOpen={setDetailProduct}
+              />
+            ))}
+          </div>
+        </main>
+      ) : null}
+
+      {activePage === "about" ? (
+        <main className="max-w-[1380px] mx-auto px-4 md:px-8 py-8 space-y-8">
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 md:p-10 grid lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-6 space-y-4">
+              <p className="text-xs font-bold text-[#1653E0]">درباره {DIGITAL_CONFIG.brand.fullName}</p>
+              <h1 className="text-2xl md:text-4xl font-black text-[#0C1F4A]">پلتفرم شفاف خرید تکنولوژی با ضمانت رجیستری و اقساط</h1>
+              <p className="text-sm text-slate-600 leading-relaxed">{DIGITAL_CONFIG.brand.description}</p>
+            </div>
+            <div className="lg:col-span-6 h-64 rounded-2xl overflow-hidden bg-slate-100">
+              <SafeImage src={DIGITAL_CONFIG.media.laptopStudio} alt="تجهیزات مهندسی آرکا مال" className="w-full h-full object-cover" />
+            </div>
+          </div>
+          <DigitalConfigurator onAddConfigured={addToCart} />
+        </main>
+      ) : null}
+
+      {activePage === "contact" ? (
+        <main className="max-w-[1380px] mx-auto px-4 md:px-8 py-8 space-y-6">
+          <div>
+            <p className="text-xs font-bold text-[#1653E0]">پشتیبانی خرید نقدی و اقساطی</p>
+            <h1 className="text-2xl md:text-3xl font-black text-[#0C1F4A] mt-1">تماس با فروشگاه دیجیتال آرکا</h1>
+          </div>
+
+          <DemoContactPanel
+            brandName={DIGITAL_CONFIG.brand.fullName}
+            phone={DIGITAL_CONFIG.brand.phone}
+            address={DIGITAL_CONFIG.brand.address}
+            hours={DIGITAL_CONFIG.brand.hours}
+            instagram={DIGITAL_CONFIG.brand.instagram}
+            topics={["استعلام خرید اقساطی تا ۱۸ ماه", "فروش عمده و سازمانی", "پیگیری کد رجیستری و گارانتی", "مشاوره انتخاب لپ‌تاپ مهندسی"]}
+            theme={{
+              surfaceClass: "bg-white rounded-2xl border border-slate-200",
+              inputClass: "rounded-xl bg-[#F3F5F9] border border-slate-200 focus:border-[#1653E0] text-slate-900",
+              buttonClass: "rounded-xl bg-[#1653E0] text-white hover:bg-[#0C1F4A] transition-colors",
+              accentTextClass: "text-[#1653E0]",
+              mutedTextClass: "text-slate-600",
+            }}
+          />
+        </main>
+      ) : null}
 
       {/* DEEP NAVY MARKETPLACE FOOTER (Matching IT Mall Screenshot) */}
       <footer className="bg-[#0C1F4A] text-slate-200 mt-4 pt-10 pb-8 px-4 md:px-8">
@@ -694,17 +802,17 @@ export default function DigitalSite() {
               <p className="font-bold text-white mb-2">لیست محصولات</p>
               <ul className="space-y-1.5 text-slate-300">
                 <li>
-                  <button type="button" onClick={() => { setCatFilter("موبایل"); scrollTo("#digital-selected", -105); }} className="hover:text-white">
+                  <button type="button" onClick={() => { setCatFilter("موبایل"); navigatePage("shop"); }} className="hover:text-white">
                     قیمت گوشی موبایل
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => { setCatFilter("لپ‌تاپ و تبلت"); scrollTo("#digital-selected", -105); }} className="hover:text-white">
+                  <button type="button" onClick={() => { setCatFilter("لپ‌تاپ و تبلت"); navigatePage("shop"); }} className="hover:text-white">
                     قیمت لپ‌تاپ مهندسی
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => { setCatFilter("هدفون و صدا"); scrollTo("#digital-selected", -105); }} className="hover:text-white">
+                  <button type="button" onClick={() => { setCatFilter("هدفون و صدا"); navigatePage("shop"); }} className="hover:text-white">
                     هدفون و هندزفری
                   </button>
                 </li>
@@ -712,23 +820,15 @@ export default function DigitalSite() {
             </div>
 
             <div className="lg:col-span-2 space-y-2">
-              <p className="font-bold text-white mb-2">دسترسی سریع</p>
+              <p className="font-bold text-white mb-2">صفحات فروشگاه</p>
               <ul className="space-y-1.5 text-slate-300">
-                <li>
-                  <button type="button" onClick={() => scrollTo("#digital-config", -105)} className="hover:text-white">
-                    خرید اقساطی
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => scrollTo("#digital-hot", -105)} className="hover:text-white">
-                    تخفیف‌های داغ
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => scrollTo("#digital-mag", -105)} className="hover:text-white">
-                    مجله دیجیتال
-                  </button>
-                </li>
+                {navLinks.map((n) => (
+                  <li key={n.key}>
+                    <button type="button" onClick={() => navigatePage(n.key)} className="hover:text-white">
+                      {n.label}
+                    </button>
+                  </li>
+                ))}
               </ul>
             </div>
 

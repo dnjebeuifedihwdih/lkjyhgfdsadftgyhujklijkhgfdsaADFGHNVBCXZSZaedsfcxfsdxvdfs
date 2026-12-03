@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useParams } from "react-router-dom";
 import { motion } from "motion/react";
 import {
   ArrowUpLeft,
@@ -18,12 +19,16 @@ import { BeforeAfterSlider, BeautyBookingWizard, StyleFinderModal } from "./comp
 import { CustomCursor } from "../../shared/motion/CustomCursor";
 import { KineticText, Magnetic, Marquee, Reveal, SplitText } from "../../shared/motion/MotionPrimitives";
 import { StoriesRail } from "../../shared/components/Stories";
-import { Accordion, BackToArkaPill, Lightbox, RouteMeta, SafeImage } from "../../shared/components/UiPrimitives";
+import { Accordion, BackToArkaPill, Lightbox, RouteMeta, SafeImage, useRouteTransition } from "../../shared/components/UiPrimitives";
+import { DemoContactPanel, DemoPageKey, normalizeDemoPage } from "../../shared/components/DemoSubpages";
 import { SearchGroundingWidget } from "../../shared/components/SearchGroundingWidget";
 import { formatToman, toFa, useReducedMotionPref } from "../../shared/utils/persian";
 import { useLenisScroll } from "../../shared/motion/LenisProvider";
 
 export default function BeautySite() {
+  const { page } = useParams<{ page?: string }>();
+  const activePage: DemoPageKey = normalizeDemoPage(page);
+  const go = useRouteTransition();
   const reduced = useReducedMotionPref();
   const { scrollTo } = useLenisScroll();
   const [preloaderDone, setPreloaderDone] = useState(reduced);
@@ -64,17 +69,50 @@ export default function BeautySite() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  const navigatePage = (next: DemoPageKey, anchor?: string) => {
+    setMenuOpen(false);
+    const target = next === "home" ? "/beauty" : `/beauty/${next}`;
+    go(target);
+    window.setTimeout(() => {
+      if (anchor) scrollTo(anchor, -80);
+      else window.scrollTo({ top: 0, behavior: "smooth" });
+    }, 60);
+  };
+
   const jumpTo = (id: string) => {
+    if (activePage !== "home") {
+      navigatePage("home", id);
+      return;
+    }
     setMenuOpen(false);
     scrollTo(id, -80);
   };
 
-  const navItems = [
-    { label: "خدمات", target: "#beauty-services" },
-    { label: "لوک‌بوک", target: "#beauty-lookbook" },
-    { label: "تعرفه و عروس", target: "#beauty-pricing" },
-    { label: "رزرو نوبت", target: "#beauty-booking" },
+  const navItems: { label: string; page: DemoPageKey }[] = [
+    { label: "خانه", page: "home" },
+    { label: "فهرست خدمات", page: "shop" },
+    { label: "درباره آتلیه", page: "about" },
+    { label: "تماس و رزرو", page: "contact" },
   ];
+
+  const metaByPage: Record<DemoPageKey, { title: string; desc: string }> = {
+    home: {
+      title: `${BEAUTY_CONFIG.brand.name} | ${BEAUTY_CONFIG.brand.tagline}`,
+      desc: BEAUTY_CONFIG.brand.description,
+    },
+    shop: {
+      title: `خدمات تخصصی و تعرفه عروس | ${BEAUTY_CONFIG.brand.name}`,
+      desc: "مشاهده کامل تعرفه خدمات میکاپ، رنگ و لایت، فیشیال تخصصی و پکیج عروس.",
+    },
+    about: {
+      title: `درباره آتلیه و تیم هنرمندان | ${BEAUTY_CONFIG.brand.name}`,
+      desc: "آشنایی با داستان خانه زیبایی آرکا، تیم میکاپ‌آرتیست‌ها و لوک‌بوک اجراها.",
+    },
+    contact: {
+      title: `تماس و رزرو وقت حضوری | ${BEAUTY_CONFIG.brand.name}`,
+      desc: `رزرو آنلاین نوبت و نشانی حضوری ${BEAUTY_CONFIG.brand.name}: ${BEAUTY_CONFIG.brand.address}`,
+    },
+  };
 
   const galleryItems = [
     {
@@ -119,8 +157,8 @@ export default function BeautySite() {
   return (
     <div className="beauty-theme min-h-screen relative overflow-x-hidden pb-20 sm:pb-0">
       <RouteMeta
-        title={`${BEAUTY_CONFIG.brand.name} | ${BEAUTY_CONFIG.brand.tagline}`}
-        description={BEAUTY_CONFIG.brand.description}
+        title={metaByPage[activePage].title}
+        description={metaByPage[activePage].desc}
         schemaType="BeautySalon"
         schemaData={{
           telephone: BEAUTY_CONFIG.brand.phone,
@@ -149,20 +187,23 @@ export default function BeautySite() {
             scrolled ? "max-w-3xl py-2.5 shadow-lg" : "max-w-[1320px] py-3.5"
           }`}
         >
-          <a
-            href="#/beauty"
+          <button
+            type="button"
+            onClick={() => navigatePage("home")}
             className="font-beauty-display text-xl md:text-2xl text-[#1A0F14] whitespace-nowrap shrink-0"
           >
             {BEAUTY_CONFIG.brand.shortName}
-          </a>
+          </button>
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[#1A0F14]">
             {navItems.map((item) => (
               <button
-                key={item.target}
+                key={item.page}
                 type="button"
-                onClick={() => jumpTo(item.target)}
-                className="hover:text-[#E8546B] transition-colors whitespace-nowrap shrink-0"
+                onClick={() => navigatePage(item.page)}
+                className={`transition-colors whitespace-nowrap shrink-0 ${
+                  activePage === item.page ? "text-[#E8546B] font-bold" : "hover:text-[#E8546B]"
+                }`}
               >
                 {item.label}
               </button>
@@ -208,17 +249,16 @@ export default function BeautySite() {
           <div className="grid md:grid-cols-12 gap-8 items-center my-auto py-6">
             <div className="md:col-span-7 flex flex-col gap-3">
               {[
-                { label: "خانه و داستان", target: "#beauty-hero", preview: BEAUTY_CONFIG.media.heroPortrait },
-                { label: "فهرست خدمات آتلیه", target: "#beauty-services", preview: BEAUTY_CONFIG.media.lookbookAtelier },
-                { label: "لوک‌بوک قبل و بعد", target: "#beauty-lookbook", preview: BEAUTY_CONFIG.media.heroPortrait },
-                { label: "تعرفه و بلیت عروس", target: "#beauty-pricing", preview: BEAUTY_CONFIG.media.lookbookAtelier },
-                { label: "رزرو نوبت آنلاین", target: "#beauty-booking", preview: BEAUTY_CONFIG.media.heroPortrait },
+                { label: "خانه و داستان", page: "home" as DemoPageKey },
+                { label: "فهرست خدمات آتلیه", page: "shop" as DemoPageKey },
+                { label: "درباره آتلیه و هنرمندان", page: "about" as DemoPageKey },
+                { label: "تماس و رزرو نوبت", page: "contact" as DemoPageKey },
               ].map((link, idx) => (
                 <button
-                  key={link.target}
+                  key={link.page}
                   type="button"
                   onMouseEnter={() => setMenuPreviewIdx(idx)}
-                  onClick={() => jumpTo(link.target)}
+                  onClick={() => navigatePage(link.page)}
                   className="text-right font-beauty-display text-4xl sm:text-5xl md:text-6xl hover:text-[#E8546B] transition-colors py-1"
                 >
                   {link.label}
@@ -243,6 +283,8 @@ export default function BeautySite() {
         </div>
       ) : null}
 
+      {activePage === "home" ? (
+      <>
       {/* HERO SECTION */}
       <section id="beauty-hero" className="max-w-[1360px] mx-auto px-5 md:px-10 pt-8 md:pt-12 pb-16 relative">
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-bold mb-6">
@@ -741,12 +783,174 @@ export default function BeautySite() {
           </div>
         </div>
       </section>
+      </>
+      ) : null}
+
+      {activePage === "shop" ? (
+        <main className="max-w-[1360px] mx-auto px-5 md:px-10 py-12 space-y-14">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#1A0F14]/15 pb-6">
+            <div>
+              <p className="text-xs font-bold text-[#E8546B]">خدمات و پکیج‌های تخصصی</p>
+              <h1 className="font-beauty-display text-4xl md:text-6xl text-[#1A0F14] mt-1">فهرست تعرفه‌ها و خدمات آتلیه</h1>
+            </div>
+            <button
+              type="button"
+              onClick={() => setQuizOpen(true)}
+              className="px-5 py-2.5 rounded-full bg-[#E8546B] text-white text-xs font-bold self-start"
+            >
+              اجرای آزمون استایل‌یاب
+            </button>
+          </div>
+
+          <div className="grid lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-7 space-y-5">
+              <div className="flex flex-wrap gap-2">
+                {BEAUTY_CONFIG.servicesIndex.map((cat, idx) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setActivePriceTab(idx)}
+                    className={`px-4 py-2 rounded-full text-xs font-bold transition-colors ${
+                      activePriceTab === idx
+                        ? "bg-[#1A0F14] text-[#F4EBDD]"
+                        : "bg-white border border-[#1A0F14]/15 hover:border-[#1A0F14]/40"
+                    }`}
+                  >
+                    {cat.title}
+                  </button>
+                ))}
+              </div>
+
+              <div className="bg-white rounded-[28px] border border-[#1A0F14]/15 divide-y divide-[#1A0F14]/10">
+                {BEAUTY_CONFIG.servicesIndex[activePriceTab].subServices.map((item) => (
+                  <div key={item.name} className="p-5 flex items-center justify-between gap-4">
+                    <div>
+                      <p className="font-bold text-sm md:text-base">{item.name}</p>
+                      <p className="text-xs opacity-65 mt-0.5">{item.duration}</p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="font-black text-sm md:text-base tabular-nums text-[#E8546B]">
+                        {formatToman(item.price)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedBookingService(item.name);
+                          navigatePage("contact");
+                        }}
+                        className="px-3.5 py-2 rounded-full bg-[#1A0F14] text-[#F4EBDD] text-xs font-bold"
+                      >
+                        رزرو
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="lg:col-span-5">
+              <div className="bg-[#1A0F14] text-[#F4EBDD] rounded-[32px] p-7 md:p-8 border-2 border-[#E8546B] shadow-2xl">
+                <p className="text-xs text-[#F6A87C] pb-3 border-b border-dashed border-white/25">بلیت اختصاصی عروس</p>
+                <h2 className="font-beauty-display text-3xl mt-4">{BEAUTY_CONFIG.bridalTicket.title}</h2>
+                <p className="text-2xl font-black text-[#F6A87C] mt-3 tabular-nums">
+                  {formatToman(BEAUTY_CONFIG.bridalTicket.price)}
+                </p>
+                <ul className="mt-5 space-y-2 text-sm text-[#F4EBDD]/85">
+                  {BEAUTY_CONFIG.bridalTicket.includes.map((inc) => (
+                    <li key={inc} className="flex items-start gap-2">
+                      <span className="text-[#E8546B] font-bold">✦</span>
+                      <span>{inc}</span>
+                    </li>
+                  ))}
+                </ul>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedBookingService(BEAUTY_CONFIG.bridalTicket.title);
+                    navigatePage("contact");
+                  }}
+                  className="mt-6 w-full py-3.5 rounded-full bg-[#E8546B] text-white font-bold text-sm"
+                >
+                  رزرو پکیج عروس
+                </button>
+              </div>
+            </div>
+          </div>
+        </main>
+      ) : null}
+
+      {activePage === "about" ? (
+        <main className="max-w-[1360px] mx-auto px-5 md:px-10 py-12 space-y-14">
+          <div className="grid lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-6 space-y-5">
+              <p className="text-xs font-bold text-[#E8546B]">درباره خانه زیبایی آرکا</p>
+              <h1 className="font-beauty-display text-4xl md:text-6xl text-[#1A0F14] leading-tight">
+                زیبایی به مثابه نور، بافت طبیعی و شخصیت فردی
+              </h1>
+              <p className="text-sm md:text-base text-[#1A0F14]/80 leading-relaxed">
+                {BEAUTY_CONFIG.brand.description} آتلیه فرشته آرکا با نورپردازی طبیعی روز و کادر تخصصی، فضایی آرام و بدون شلوغی را برای مراقبت تخصصی از پوست، مو و زیبایی شما فراهم کرده است.
+              </p>
+            </div>
+            <div className="lg:col-span-6">
+              <div className="aspect-[4/3] rounded-[32px] overflow-hidden border-2 border-[#1A0F14]">
+                <SafeImage src={BEAUTY_CONFIG.media.lookbookAtelier} alt="فضای داخلی آتلیه زیبایی آرکا" className="w-full h-full object-cover" />
+              </div>
+            </div>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-6">
+            {BEAUTY_CONFIG.team.map((member) => (
+              <div key={member.id} className="bg-[#1A0F14] text-[#F4EBDD] rounded-[30px] p-6 border-2 border-[#1A0F14]">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="w-14 h-14 rounded-full flex items-center justify-center font-beauty-display text-xl text-white" style={{ backgroundColor: member.accent }}>
+                    {member.initials}
+                  </div>
+                  <span className="text-xs text-[#F6A87C]">{member.experience}</span>
+                </div>
+                <h2 className="text-lg font-black">{member.name}</h2>
+                <p className="text-xs text-[#F4EBDD]/70 mt-1">{member.role}</p>
+                <p className="mt-4 pt-4 border-t border-white/15 text-sm leading-relaxed">«{member.quote}»</p>
+              </div>
+            ))}
+          </div>
+        </main>
+      ) : null}
+
+      {activePage === "contact" ? (
+        <main className="max-w-[1360px] mx-auto px-5 md:px-10 py-12 space-y-12">
+          <div>
+            <p className="text-xs font-bold text-[#E8546B]">تماس و نوبت‌دهی آتلیه</p>
+            <h1 className="font-beauty-display text-4xl md:text-5xl text-[#1A0F14] mt-1">ارتباط با خانه زیبایی آرکا</h1>
+          </div>
+
+          <DemoContactPanel
+            brandName={BEAUTY_CONFIG.brand.name}
+            phone={BEAUTY_CONFIG.brand.phone}
+            address={BEAUTY_CONFIG.brand.address}
+            hours={BEAUTY_CONFIG.brand.hours}
+            instagram={BEAUTY_CONFIG.brand.instagram}
+            topics={["رزرو پکیج عروس VIP", "مشاوره رنگ و ترمیم مو", "رزرو نوبت میکاپ و فیشیال", "همکاری و استخدام"]}
+            theme={{
+              surfaceClass: "bg-white rounded-[30px] border border-[#1A0F14]/15",
+              inputClass: "rounded-xl bg-[#F4EBDD]/50 border border-[#1A0F14]/15 focus:border-[#E8546B] text-[#1A0F14]",
+              buttonClass: "rounded-full bg-[#1A0F14] text-[#F4EBDD] hover:bg-[#E8546B] transition-colors",
+              accentTextClass: "text-[#E8546B]",
+              mutedTextClass: "text-[#1A0F14]/70",
+            }}
+          />
+
+          <div className="space-y-5">
+            <h2 className="font-beauty-display text-3xl">یا رزرو مستقیم تقویمی نوبت</h2>
+            <BeautyBookingWizard preselectedService={selectedBookingService} />
+          </div>
+        </main>
+      ) : null}
 
       {/* CONTACT + FOOTER */}
       <footer className="bg-[#1A0F14] text-[#F4EBDD] pt-16 pb-10 px-5 md:px-10">
         <div className="max-w-[1360px] mx-auto space-y-12">
-          <div className="grid md:grid-cols-12 gap-8 items-center">
-            <div className="md:col-span-6 space-y-4">
+          <div className="grid md:grid-cols-12 gap-8 items-start">
+            <div className="md:col-span-5 space-y-4">
               <h3 className="font-beauty-display text-3xl text-[#F6A87C]">نشانی و ساعات پذیرش</h3>
               <p className="flex items-start gap-2.5 text-sm">
                 <MapPin className="w-5 h-5 text-[#E8546B] shrink-0 mt-0.5" />
@@ -765,8 +969,24 @@ export default function BeautySite() {
               </div>
             </div>
 
+            <div className="md:col-span-2 space-y-2 text-xs">
+              <p className="font-bold text-[#F6A87C] mb-2">صفحات آتلیه</p>
+              <div className="flex flex-col items-start gap-1.5">
+                {navItems.map((it) => (
+                  <button
+                    key={it.page}
+                    type="button"
+                    onClick={() => navigatePage(it.page)}
+                    className="text-[#F4EBDD]/80 hover:text-[#E8546B] transition-colors"
+                  >
+                    {it.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {/* Custom Styled Vector Map */}
-            <div className="md:col-span-6 h-56 rounded-[28px] bg-[#26161D] border border-white/15 p-5 relative overflow-hidden flex items-end">
+            <div className="md:col-span-5 h-56 rounded-[28px] bg-[#26161D] border border-white/15 p-5 relative overflow-hidden flex items-end">
               <svg viewBox="0 0 400 180" className="absolute inset-0 w-full h-full opacity-35">
                 <path d="M 0,40 Q 140,80 400,30" fill="none" stroke="#F6A87C" strokeWidth="3" />
                 <path d="M 40,180 Q 180,90 360,150" fill="none" stroke="#E8546B" strokeWidth="2.5" />

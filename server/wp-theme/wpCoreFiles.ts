@@ -5,8 +5,8 @@ Theme Name: Arka Multi-Concept Pro (آرکا پرو)
 Theme URI: https://arka.studio
 Author: Arka Web Studio
 Author URI: https://arka.studio
-Description: قالب حرفه‌ای چندمنظوره وردپرس آرکا با پشتیبانی کامل از صفحه‌ساز المنتور (ویجت‌های اختصاصی تمام‌تنظیم)، ووکامرس فارسی، راست‌چین استاندارد و ۶ دموی آماده (زیبایی، طلا و جواهر، داروخانه، کالای دیجیتال، کافه رُستری و فروشگاه لوازم آرایشی).
-Version: 2.5.0
+Description: قالب حرفه‌ای چندمنظوره وردپرس آرکا با پشتیبانی کامل از صفحه‌ساز المنتور (ویجت‌های اختصاصی تمام‌تنظیم منطبق با پیش‌نمایش)، ووکامرس فارسی، راست‌چین استاندارد و ۶ دموی آماده (زیبایی، طلا و جواهر، داروخانه، کالای دیجیتال، کافه رُستری و فروشگاه لوازم آرایشی).
+Version: 3.0.0
 Requires at least: 6.4
 Tested up to: 6.7
 Requires PHP: 8.0
@@ -22,6 +22,7 @@ Tags: rtl-language-support, e-commerce, elementor, woocommerce, custom-colors, t
   --arka-font-sans: "Vazirmatn", Tahoma, sans-serif;
   --arka-font-beauty: "Lalezar", "Vazirmatn", sans-serif;
   --arka-font-gold: "Amiri", "Markazi Text", serif;
+  --arka-font-gold-title: "Markazi Text", "Amiri", serif;
   --arka-font-latin: "Cormorant Garamond", Georgia, serif;
   --arka-font-mono: "JetBrains Mono", monospace;
 }
@@ -32,6 +33,8 @@ body.rtl {
   font-family: var(--arka-font-sans);
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
+  margin: 0;
+  padding: 0;
 }
 
 *,
@@ -49,9 +52,20 @@ img {
   font-variant-numeric: tabular-nums;
 }
 
-.elementor-page .arka-default-header,
-.elementor-page .arka-default-footer {
-  display: block;
+body.arka-canvas-page .elementor-section.elementor-section-boxed > .elementor-container {
+  max-width: 100% !important;
+}
+body.arka-canvas-page .elementor-column-gap-default > .elementor-column > .elementor-element-populated {
+  padding: 0 !important;
+}
+body.arka-canvas-page .e-con {
+  font-family: var(--arka-font-sans);
+  direction: rtl;
+}
+.elementor-widget-heading .elementor-heading-title,
+.elementor-widget-text-editor,
+.elementor-widget-button .elementor-button-text {
+  font-family: inherit;
 }
 `,
 
@@ -139,7 +153,7 @@ if ( ! defined( 'ABSPATH' ) ) {
   exit;
 }
 
-define( 'ARKA_THEME_VERSION', '2.5.0' );
+define( 'ARKA_THEME_VERSION', '3.0.0' );
 define( 'ARKA_THEME_DIR', get_template_directory() );
 define( 'ARKA_THEME_URI', get_template_directory_uri() );
 
@@ -159,7 +173,6 @@ function arka_pro_setup() {
   ) );
   add_theme_support( 'html5', array( 'search-form', 'comment-form', 'comment-list', 'gallery', 'caption', 'style', 'script' ) );
 
-  // WooCommerce Full Compatibility
   add_theme_support( 'woocommerce', array(
     'thumbnail_image_width' => 520,
     'single_image_width'    => 900,
@@ -196,7 +209,6 @@ function arka_format_toman( $amount ) {
   return arka_to_fa( $num ) . ' تومان';
 }
 
-// Convert WooCommerce currency display cleanly to تومان if IRR/IRT
 add_filter( 'woocommerce_currency_symbol', function( $symbol, $currency ) {
   if ( in_array( $currency, array( 'IRT', 'IRR', 'IRHT' ), true ) ) {
     return ' تومان';
@@ -205,7 +217,7 @@ add_filter( 'woocommerce_currency_symbol', function( $symbol, $currency ) {
 }, 10, 2 );
 
 /**
- * 3. Enqueue Persian Google Fonts, Demo CSS & Interactive JS
+ * 3. Enqueue Persian Google Fonts, Demo CSS & Interactive JS (Frontend + Elementor Editor/Preview)
  */
 function arka_pro_enqueue_assets() {
   wp_enqueue_style(
@@ -216,7 +228,7 @@ function arka_pro_enqueue_assets() {
   );
 
   wp_enqueue_style( 'arka-style', get_stylesheet_uri(), array(), ARKA_THEME_VERSION );
-  wp_enqueue_style( 'arka-demos', ARKA_THEME_URI . '/assets/css/arka-demos.css', array( 'arka-style' ), ARKA_THEME_VERSION );
+  wp_enqueue_style( 'arka-demos', ARKA_THEME_URI . '/assets/css/arka-demos.css', array( 'arka-style', 'arka-google-fonts' ), ARKA_THEME_VERSION );
 
   if ( is_rtl() ) {
     wp_enqueue_style( 'arka-rtl', ARKA_THEME_URI . '/rtl.css', array( 'arka-demos' ), ARKA_THEME_VERSION );
@@ -238,8 +250,10 @@ function arka_pro_enqueue_assets() {
     'nonce'    => wp_create_nonce( 'arka_ajax_nonce' ),
   ) );
 }
-add_action( 'wp_enqueue_scripts', 'arka_pro_enqueue_assets' );
-add_action( 'elementor/editor/before_enqueue_scripts', 'arka_pro_enqueue_assets' );
+add_action( 'wp_enqueue_scripts', 'arka_pro_enqueue_assets', 99 );
+add_action( 'elementor/frontend/after_enqueue_styles', 'arka_pro_enqueue_assets', 99 );
+add_action( 'elementor/preview/enqueue_styles', 'arka_pro_enqueue_assets', 99 );
+add_action( 'elementor/editor/before_enqueue_scripts', 'arka_pro_enqueue_assets', 99 );
 
 /**
  * 4. WooCommerce AJAX Mini-Cart Fragment
@@ -255,8 +269,32 @@ add_filter( 'woocommerce_add_to_cart_fragments', function( $fragments ) {
 } );
 
 /**
- * 5. Elementor Theme Builder Support & Custom Widget Registration
+ * 5. Elementor Theme Builder, Persian Fonts, Flexbox Containers & Custom Widgets
  */
+add_action( 'after_switch_theme', function() {
+  if ( get_option( 'elementor_experiment-container' ) !== 'active' ) {
+    update_option( 'elementor_experiment-container', 'active' );
+  }
+  if ( get_option( 'elementor_experiment-nested-elements' ) !== 'active' ) {
+    update_option( 'elementor_experiment-nested-elements', 'active' );
+  }
+} );
+
+add_filter( 'elementor/fonts/groups', function( $font_groups ) {
+  $font_groups['arka_fonts'] = __( 'فونت‌های فارسی و نمایشی آرکا', 'arka-pro' );
+  return $font_groups;
+} );
+
+add_filter( 'elementor/fonts/additional_fonts', function( $additional_fonts ) {
+  $additional_fonts['Vazirmatn']          = 'arka_fonts';
+  $additional_fonts['Lalezar']            = 'arka_fonts';
+  $additional_fonts['Amiri']              = 'arka_fonts';
+  $additional_fonts['Markazi Text']       = 'arka_fonts';
+  $additional_fonts['Cormorant Garamond'] = 'arka_fonts';
+  $additional_fonts['JetBrains Mono']     = 'arka_fonts';
+  return $additional_fonts;
+} );
+
 add_action( 'elementor/theme/register_locations', function( $elementor_theme_manager ) {
   $elementor_theme_manager->register_all_core_location();
 } );
@@ -280,6 +318,7 @@ add_action( 'elementor/widgets/register', function( $widgets_manager ) {
     'class-arka-banners-categories-widget.php' => 'Arka_Banners_Categories_Widget',
     'class-arka-interactive-tools-widget.php'  => 'Arka_Interactive_Tools_Widget',
     'class-arka-editorial-list-widget.php'     => 'Arka_Editorial_List_Widget',
+    'class-arka-showcase-sections-widget.php'  => 'Arka_Showcase_Sections_Widget',
     'class-arka-footer-widget.php'             => 'Arka_Footer_Widget',
   );
 
@@ -395,6 +434,8 @@ get_footer();
  * Template Post Type: page, post
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
+$arka_demo = get_post_meta( get_the_ID(), '_arka_demo_key', true );
+$extra_cls = $arka_demo ? 'rtl arka-canvas-page arka-demo-' . sanitize_html_class( $arka_demo ) : 'rtl arka-canvas-page';
 ?><!doctype html>
 <html <?php language_attributes(); ?> dir="rtl">
 <head>
@@ -402,7 +443,7 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <?php wp_head(); ?>
 </head>
-<body <?php body_class( 'rtl' ); ?>>
+<body <?php body_class( $extra_cls ); ?>>
 <?php wp_body_open(); ?>
 <?php
 while ( have_posts() ) :
@@ -477,8 +518,9 @@ get_footer( 'shop' );
 `,
 
     "README-FA.txt": `====================================================================
-قالب وردپرس چندمنظوره آرکا پرو (Arka Multi-Concept Pro v2.5)
+قالب وردپرس چندمنظوره آرکا پرو (Arka Multi-Concept Pro v3.0)
 کاملاً سازگار با المنتور (Elementor) و ووکامرس (WooCommerce)
+طراحی ۱۰۰٪ منطبق با پیش‌نمایش و ویرایش کامل تمامی بخش‌ها در المنتور
 ====================================================================
 
 ۱. نصب قالب در وردپرس:
@@ -491,27 +533,14 @@ get_footer( 'shop' );
 
 ۳. درون‌ریزی هر ۶ دمو با یک کلیک (تماماً قابل ویرایش در المنتور):
 - پس از فعال‌سازی قالب، در پیشخوان به مسیر زیر بروید:
-  «نمایش > درون‌ریزی دموهای آرکا»
-- می‌توانید هر کدام از ۶ دموی زیر را انتخاب و ایمپورت کنید:
-  1) فروشگاه لوازم آرایشی آرکا (با سوآچ رنگ و روتین‌ساز)
-  2) فروشگاه کالای دیجیتال آرکا مال (با کارت ۴ خطی لپ‌تاپ و اقساط)
-  3) خانه زیبایی آرکا (تایپوگرافی مدرن، قبل/بعد و رزرواسیون)
-  4) طلا و جواهری آرکا (محاسبه‌گر شفاف فاکتور اتحادیه و عیار)
-  5) داروخانه و کلینیک آرکا (ثبت نسخه الکترونیک و کد IRC)
-  6) کافه و رُستری تخصصی آرکا (آزمایشگاه V60 و منوی خط‌نقطه‌ای)
-
-۴. ویرایش ۱۰۰٪ اجزا در المنتور:
-- پس از ایمپورت، روی دکمه «ویرایش با المنتور» روی برگه کلیک کنید.
-- تمامی بخش‌ها با ویجت‌های اختصاصی «آرکا استودیو» در المنتور چیده شده‌اند:
-  * هدر و منو آرکا (ویرایش لوگو، سرچ، لینک‌ها، دکمه‌ها و رنگ‌ها)
-  * هیرو و اسلایدر آرکا (جابه‌جایی ستون‌ها، متن، عکس و دکمه‌های تکراری)
-  * ویجت محصولات ووکامرس آرکا (اتصال به محصولات واقعی ووکامرس یا ویرایش دستی)
-  * استوری اینستاگرامی آرکا (ویرایش حلقه استوری‌ها و اسلایدها)
-  * بنرها و دسته‌بندی‌ها (تغییر عکس، عنوان، دکمه و لینک)
-  * ابزارهای تعاملی (محاسبه‌گر طلا، اقساط، روتین پوستی، V60، قبل/بعد، نسخه)
-  * لیست‌های ادیتوریال (منوی کافه، جدول مقایسه فنی، ترکیبات)
-  * فوتر اختصاصی آرکا (تلفن، نشانی، ستون‌های لینک و نماد اعتماد)
-- همچنین می‌توانید فایل‌های .json موجود در پوشه templates/elementor/ را مستقیماً از بخش «الگوها > افزودن الگو» در المنتور ایمپورت کنید.
+  «نمایش > دموهای آرکا (المنتور)»
+- هر کدام از ۶ دموی زیر را با ۱ کلیک وارد کنید:
+  1) آرکا بیوتی استور (لوازم آرایشی - هدر دو ردیفه، برندها، کاروسل هیرو، شگفت‌انگیزها، سوآچ رنگ و روتین‌ساز)
+  2) آرکا مال دیجیتال (هدر IT آبی رویال، کاروسل هیرو، تخفیف داغ، کارت ۴ خطی لپ‌تاپ، اقساط و مجله)
+  3) خانه زیبایی آرکا (هدر کپسولی، قوس آرکا، مارکی کج، خدمات آکاردئونی تیره، قبل و بعد، تیم، تعرفه و رزرواسیون)
+  4) طلا و جواهری آرکا (تابلو نرخ، تالار لاجوردی، تذهیب، ترنج ۷گانه، محاسبه‌گر فاکتور اتحادیه، پس‌انداز و عروس)
+  5) داروخانه و کلینیک آرکا (نوار مجوز و اورژانس، پذیرش نسخه، کد IRC، یادآور دارو و BMI)
+  6) کافه و رُستری تخصصی آرکا (هدر وسط‌چین، هیرو روزنامه‌ای تمام‌صفحه، انتخاب وزن/آسیاب زنده، آزمایشگاه V60 و منوی خط‌نقطه‌ای)
 `,
   };
 }

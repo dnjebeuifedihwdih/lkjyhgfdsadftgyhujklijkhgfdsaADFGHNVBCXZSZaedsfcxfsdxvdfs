@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { useParams } from "react-router-dom";
 import {
   BadgeCheck,
   ChevronLeft,
@@ -24,7 +25,8 @@ import {
   CosmeticsProductDrawer,
   SkinRoutineBuilder,
 } from "./components/CosmeticsInteractive";
-import { BackToArkaPill, Drawer, RouteMeta, SafeImage } from "../../shared/components/UiPrimitives";
+import { BackToArkaPill, Drawer, RouteMeta, SafeImage, useRouteTransition } from "../../shared/components/UiPrimitives";
+import { DemoContactPanel, DemoPageKey, normalizeDemoPage } from "../../shared/components/DemoSubpages";
 import { formatToman, toFa } from "../../shared/utils/persian";
 import { useLenisScroll } from "../../shared/motion/LenisProvider";
 
@@ -137,6 +139,9 @@ function CosmeticCard({
 }
 
 export default function CosmeticsSite() {
+  const { page } = useParams<{ page?: string }>();
+  const activePage: DemoPageKey = normalizeDemoPage(page);
+  const go = useRouteTransition();
   const { scrollTo } = useLenisScroll();
   const [heroSlideIdx, setHeroSlideIdx] = useState(0);
   const [searchText, setSearchText] = useState("");
@@ -193,11 +198,46 @@ export default function CosmeticsSite() {
     setSelectedShades((prev) => ({ ...prev, [pid]: shade }));
   };
 
+  const navigatePage = (next: DemoPageKey, anchor?: string) => {
+    const target = next === "home" ? "/cosmetics" : `/cosmetics/${next}`;
+    go(target);
+    window.setTimeout(() => {
+      if (anchor) scrollTo(anchor, -110);
+      else window.scrollTo({ top: 0, behavior: "smooth" });
+    }, 60);
+  };
+
+  const navLinks: { key: DemoPageKey; label: string }[] = [
+    { key: "home", label: "خانه" },
+    { key: "shop", label: "فروشگاه آرایشی" },
+    { key: "about", label: "درباره فروشگاه" },
+    { key: "contact", label: "تماس با ما" },
+  ];
+
+  const metaByPage: Record<DemoPageKey, { title: string; desc: string }> = {
+    home: {
+      title: `${COSMETICS_CONFIG.brand.fullName} | ${COSMETICS_CONFIG.brand.tagline}`,
+      desc: COSMETICS_CONFIG.brand.description,
+    },
+    shop: {
+      title: `فروشگاه لوازم آرایشی، مراقبت پوست و عطر | ${COSMETICS_CONFIG.brand.fullName}`,
+      desc: "خرید آنلاین رژلب مخملی، سرم پوستی اصل و عطرهای امضا با انتخاب شید رنگ زنده.",
+    },
+    about: {
+      title: `درباره آرکا بیوتی استور و اصالت برندها | ${COSMETICS_CONFIG.brand.fullName}`,
+      desc: "آشنایی با تضمین اصالت محصولات وارداتی، روتین‌های تخصصی پوست و داستان برند.",
+    },
+    contact: {
+      title: `تماس و مشاوره انتخاب شید رنگ | ${COSMETICS_CONFIG.brand.fullName}`,
+      desc: `پشتیبانی تلفنی و نشانی بوتیک حضوری ${COSMETICS_CONFIG.brand.fullName}: ${COSMETICS_CONFIG.brand.address}`,
+    },
+  };
+
   return (
     <div className="cosmetics-theme min-h-screen relative overflow-x-hidden">
       <RouteMeta
-        title={`${COSMETICS_CONFIG.brand.fullName} | ${COSMETICS_CONFIG.brand.tagline}`}
-        description={COSMETICS_CONFIG.brand.description}
+        title={metaByPage[activePage].title}
+        description={metaByPage[activePage].desc}
         schemaType="Store"
         schemaData={{
           telephone: COSMETICS_CONFIG.brand.phone,
@@ -209,14 +249,14 @@ export default function CosmeticsSite() {
       {/* REAL IRANIAN COSMETICS STORE 2-ROW HEADER (LARA Layout Style) */}
       <header className="sticky top-0 z-50 bg-white border-b border-zinc-200 shadow-2xs">
         <div className="max-w-[1360px] mx-auto px-4 md:px-8 h-16 flex items-center justify-between gap-4">
-          <a href="#/cosmetics" className="flex items-baseline gap-2 whitespace-nowrap shrink-0">
+          <button type="button" onClick={() => navigatePage("home")} className="flex items-baseline gap-2 whitespace-nowrap shrink-0">
             <span className="font-classic-display text-2xl md:text-3xl font-black tracking-tight text-[#171416]">
               {COSMETICS_CONFIG.brand.name}
             </span>
             <span className="font-latin-serif text-xs tracking-widest text-zinc-400">
               {COSMETICS_CONFIG.brand.latinMark}
             </span>
-          </a>
+          </button>
 
           {/* Center Pill Search Bar with Black Submit Button */}
           <form
@@ -269,45 +309,24 @@ export default function CosmeticsSite() {
         <div className="border-t border-zinc-100 bg-white">
           <div className="max-w-[1360px] mx-auto px-4 md:px-8 h-11 flex items-center justify-between gap-6 text-xs overflow-x-auto cosmetics-scroll-row">
             <div className="flex items-center gap-6 shrink-0">
+              {navLinks.map((n) => (
+                <button
+                  key={n.key}
+                  type="button"
+                  onClick={() => navigatePage(n.key)}
+                  className={`font-bold whitespace-nowrap shrink-0 ${
+                    activePage === n.key ? "text-[#9F1239]" : "text-zinc-700 hover:text-[#9F1239]"
+                  }`}
+                >
+                  {n.label}
+                </button>
+              ))}
               <button
                 type="button"
-                onClick={() => scrollTo("#cosmetics-categories", -110)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F4F3F5] font-bold text-[#171416] whitespace-nowrap shrink-0"
-              >
-                <Menu className="w-3.5 h-3.5" />
-                <span>دسته‌بندی‌ها</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveCategory("همه");
-                  setActiveBrandFilter("");
-                  scrollTo("#cosmetics-all-grid", -110);
-                }}
-                className="font-bold text-zinc-700 hover:text-[#9F1239] whitespace-nowrap shrink-0"
-              >
-                فروشگاه
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollTo("#cosmetics-amazing", -110)}
-                className="font-bold text-zinc-700 hover:text-[#9F1239] whitespace-nowrap shrink-0"
-              >
-                شگفت‌انگیزها
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollTo("#cosmetics-routine", -110)}
+                onClick={() => navigatePage("home", "#cosmetics-routine")}
                 className="font-bold text-zinc-700 hover:text-[#9F1239] whitespace-nowrap shrink-0"
               >
                 روتین پوستی
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollTo("#cosmetics-footer", -110)}
-                className="font-bold text-zinc-700 hover:text-[#9F1239] whitespace-nowrap shrink-0"
-              >
-                تماس با ما
               </button>
             </div>
             <span className="hidden lg:inline text-[11px] text-zinc-500 shrink-0">
@@ -317,6 +336,7 @@ export default function CosmeticsSite() {
         </div>
       </header>
 
+      {activePage === "home" ? (
       <main className="max-w-[1360px] mx-auto px-4 md:px-8 py-6 space-y-10">
         {/* CIRCULAR BRANDS RAIL */}
         <section aria-label="برندهای محبوب">
@@ -690,6 +710,88 @@ export default function CosmeticsSite() {
           ))}
         </section>
       </main>
+      ) : null}
+
+      {activePage === "shop" ? (
+        <main className="max-w-[1360px] mx-auto px-4 md:px-8 py-8 space-y-6">
+          <div className="bg-white rounded-2xl border border-zinc-200 p-6 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold text-[#9F1239]">کاتالوگ اختصاصی آرایشی و پوستی</p>
+              <h1 className="text-2xl md:text-3xl font-black text-[#171416] mt-1">فروشگاه لوازم آرایشی، عطر و مراقبت پوست</h1>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {COSMETICS_CONFIG.categories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setActiveCategory(cat)}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors ${
+                    activeCategory === cat
+                      ? "bg-[#9F1239] text-white border-[#9F1239]"
+                      : "bg-white text-zinc-700 border-zinc-200 hover:border-zinc-300"
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            {filteredProducts.map((p) => (
+              <CosmeticCard
+                key={p.id}
+                product={p}
+                selectedShade={selectedShades[p.id]}
+                onSelectShade={handleSelectShade}
+                onOpen={setDetailProduct}
+                onQuickAdd={addToBag}
+              />
+            ))}
+          </div>
+        </main>
+      ) : null}
+
+      {activePage === "about" ? (
+        <main className="max-w-[1360px] mx-auto px-4 md:px-8 py-8 space-y-8">
+          <div className="bg-white rounded-2xl border border-zinc-200 p-6 md:p-10 grid lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-6 space-y-4">
+              <p className="text-xs font-bold text-[#9F1239]">درباره {COSMETICS_CONFIG.brand.fullName}</p>
+              <h1 className="text-2xl md:text-4xl font-black text-[#171416]">تضمین اصالت محصولات وارداتی و انتخاب هوشمند شید</h1>
+              <p className="text-sm text-zinc-600 leading-relaxed">{COSMETICS_CONFIG.brand.description}</p>
+            </div>
+            <div className="lg:col-span-6 h-64 rounded-2xl overflow-hidden bg-[#F8F7F8]">
+              <SafeImage src={COSMETICS_CONFIG.media.skincareDropper} alt="مراقبت پوست تخصصی آرکا" className="w-full h-full object-cover" />
+            </div>
+          </div>
+          <SkinRoutineBuilder onAddBundle={addToBag} />
+        </main>
+      ) : null}
+
+      {activePage === "contact" ? (
+        <main className="max-w-[1360px] mx-auto px-4 md:px-8 py-8 space-y-6">
+          <div>
+            <p className="text-xs font-bold text-[#9F1239]">پشتیبانی و مشاوره زیبایی</p>
+            <h1 className="text-2xl md:text-3xl font-black text-[#171416] mt-1">تماس با فروشگاه آرکا بیوتی استور</h1>
+          </div>
+
+          <DemoContactPanel
+            brandName={COSMETICS_CONFIG.brand.fullName}
+            phone={COSMETICS_CONFIG.brand.phone}
+            address={COSMETICS_CONFIG.brand.address}
+            hours={COSMETICS_CONFIG.brand.hours}
+            instagram={COSMETICS_CONFIG.brand.instagram}
+            topics={["مشاوره انتخاب شید کرم‌پودر و رژلب", "ساخت پک هدیه و ست پوستی", "پیگیری سفارش و ارسال سریع", "همکاری برندها"]}
+            theme={{
+              surfaceClass: "bg-white rounded-2xl border border-zinc-200",
+              inputClass: "rounded-xl bg-[#F4F3F5] border border-zinc-200 focus:border-[#9F1239] text-[#171416]",
+              buttonClass: "rounded-xl bg-[#9F1239] text-white hover:bg-[#171416] transition-colors",
+              accentTextClass: "text-[#9F1239]",
+              mutedTextClass: "text-zinc-600",
+            }}
+          />
+        </main>
+      ) : null}
 
       {/* DARK STRUCTURED FOOTER (Matching Reference Screenshot) */}
       <footer id="cosmetics-footer" className="bg-[#141416] text-zinc-300 rounded-t-3xl mt-4 pt-8 pb-10 px-5 md:px-10">
@@ -722,23 +824,15 @@ export default function CosmeticsSite() {
             </div>
 
             <div className="md:col-span-3 space-y-2">
-              <p className="font-bold text-white mb-2">دسترسی سریع</p>
+              <p className="font-bold text-white mb-2">صفحات فروشگاه</p>
               <ul className="space-y-1.5 text-zinc-400">
-                <li>
-                  <button type="button" onClick={() => setAccountOpen(true)} className="hover:text-white">
-                    پنل کاربری
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => scrollTo("#cosmetics-categories", -110)} className="hover:text-white">
-                    دسته‌ها
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => scrollTo("#cosmetics-routine", -110)} className="hover:text-white">
-                    روتین‌های پیشنهادی
-                  </button>
-                </li>
+                {navLinks.map((n) => (
+                  <li key={n.key}>
+                    <button type="button" onClick={() => navigatePage(n.key)} className="hover:text-white">
+                      {n.label}
+                    </button>
+                  </li>
+                ))}
               </ul>
             </div>
 
