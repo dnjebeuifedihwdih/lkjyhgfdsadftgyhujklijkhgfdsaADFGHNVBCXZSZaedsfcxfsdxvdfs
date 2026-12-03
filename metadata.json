@@ -1,0 +1,6 @@
+{
+  "name": "آرکا | مجموعه چهار برند دیجیتال",
+  "description": "نمایشگاه تعاملی چهار تجربه وب پرچم‌دار تحت برند آرکا: خانه زیبایی آرکا، طلا و جواهری آرکا، داروخانه هوشمند آرکا و فروشگاه فناوری دیجیتال آرکا.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

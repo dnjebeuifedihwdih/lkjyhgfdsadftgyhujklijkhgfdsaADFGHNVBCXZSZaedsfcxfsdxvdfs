@@ -1,0 +1,155 @@
+import "dotenv/config";
+import express from "express";
+import path from "path";
+import { fileURLToPath } from "url";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
+import {
+  buildArkaWpThemeZip,
+  getSingleElementorTemplate,
+} from "./server/wp-theme/exportThemeZip.ts";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const PORT = Number(process.env.PORT) || 3000;
+const isProd = process.env.NODE_ENV === "production";
+
+function getAiClient(): GoogleGenAI | null {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey || apiKey === "MY_GEMINI_API_KEY") {
+    return null;
+  }
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      headers: {
+        "User-Agent": "aistudio-build",
+      },
+    },
+  });
+}
+
+async function startServer() {
+  const app = express();
+  app.use(express.json({ limit: "1mb" }));
+
+  // WordPress + Elementor + WooCommerce Theme ZIP Export
+  app.get("/api/export-wordpress-theme", async (_req, res) => {
+    try {
+      const zipBuffer = await buildArkaWpThemeZip(__dirname);
+      res.setHeader("Content-Type", "application/zip");
+      res.setHeader(
+        "Content-Disposition",
+        'attachment; filename="arka-wp-theme.zip"'
+      );
+      res.setHeader("Content-Length", String(zipBuffer.length));
+      return res.send(zipBuffer);
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "خطا در آماده‌سازی فایل نصبی قالب وردپرس.";
+      return res.status(500).json({ error: message });
+    }
+  });
+
+  // Individual Elementor JSON Template Export
+  app.get("/api/export-elementor-template/:demo", (req, res) => {
+    const tpl = getSingleElementorTemplate(req.params.demo);
+    if (!tpl) {
+      return res.status(404).json({ error: "الگوی المنتور مورد نظر یافت نشد." });
+    }
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${tpl.filename}"`
+    );
+    return res.send(tpl.json);
+  });
+
+  // Live Google Search Grounding endpoint powered by gemini-4-hydrogen
+  app.post("/api/grounding", async (req, res) => {
+    try {
+      const { query, domain } = req.body as { query?: string; domain?: string };
+      if (!query || typeof query !== "string" || query.trim().length < 2) {
+        return res.status(400).json({
+          error: "عبارت جستجو معتبر نیست.",
+        });
+      }
+
+      const ai = getAiClient();
+      if (!ai) {
+        return res.status(503).json({
+          error: "کلید سرویس جستجوی زنده (GEMINI_API_KEY) در تنظیمات سرور پیکربندی نشده است.",
+        });
+      }
+
+      const domainContext: Record<string, string> = {
+        gold: "پاسخ کوتاه، دقیق و فارسی درباره نرخ روز طلا، سکه یا روند بازار جواهر با ذکر تاریخ و منبع ارائه بده.",
+        digital: "پاسخ کوتاه، دقیق و فارسی درباره مشخصات فنی، قیمت تقریبی یا اخبار جدید پرچم‌داران موبایل و فناوری ارائه بده.",
+        pharmacy: "پاسخ کوتاه، مستند و فارسی درباره توصیه‌های عمومی سلامت و مراقبت فصلی بدون تجویز دارو ارائه بده و یادآوری کن جایگزین نظر پزشک نیست.",
+        beauty: "پاسخ کوتاه، الهام‌بخش و فارسی درباره ترندهای جدید آرایش، مراقبت پوست و استایل مو ارائه بده.",
+        cafe: "پاسخ کوتاه، تخصصی و فارسی درباره خاستگاه دانه‌های قهوه تخصصی، روش‌های دم‌آوری، پروفیل طعمی و ترندهای رُستری ارائه بده.",
+        cosmetics: "پاسخ کوتاه، علمی و فارسی درباره ترکیبات مراقبت از پوست، انتخاب رنگ لوازم آرایش و روتین‌های آرایشی ارائه بده.",
+      };
+
+      const sysInstruction =
+        domainContext[domain ?? ""] ||
+        "پاسخ دقیق، مختصر و طبیعی به زبان فارسی با تکیه بر داده‌های به‌روز جستجوی وب ارائه بده.";
+
+      const response = await ai.models.generateContent({
+        model: "gemini-4-hydrogen",
+        contents: query.trim(),
+        config: {
+          systemInstruction: sysInstruction,
+          tools: [{ googleSearch: {} }],
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        },
+      });
+
+      const rawChunks =
+        response.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
+      const sources = rawChunks
+        .map((chunk) => {
+          const web = (chunk as { web?: { uri?: string; title?: string } }).web;
+          if (!web?.uri) return null;
+          return {
+            title: web.title || web.uri,
+            uri: web.uri,
+          };
+        })
+        .filter((s): s is { title: string; uri: string } => s !== null);
+
+      return res.json({
+        text: response.text ?? "",
+        sources,
+        updatedAt: new Date().toISOString(),
+      });
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "خطا در ارتباط با سرویس جستجوی زنده.";
+      return res.status(500).json({ error: message });
+    }
+  });
+
+  if (!isProd) {
+    const { createServer: createViteServer } = await import("vite");
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: "spa",
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.resolve(__dirname, "dist");
+    app.use(express.static(distDir));
+    app.get("*", (_req, res) => {
+      res.sendFile(path.join(distDir, "index.html"));
+    });
+  }
+
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Arka studio server listening on http://localhost:${PORT}`);
+  });
+}
+
+startServer();

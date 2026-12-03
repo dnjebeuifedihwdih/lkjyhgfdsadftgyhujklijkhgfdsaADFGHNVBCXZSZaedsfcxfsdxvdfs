@@ -1,0 +1,38 @@
+.gold-theme {
+  --g-lapis: #081c26;
+  --g-lapis-soft: #0e2c3b;
+  --g-oxblood: #3d0c16;
+  --g-gold: #c9a24b;
+  --g-gold-light: #e7cf8e;
+  --g-ivory: #f5efe2;
+  --g-turquoise: #2ba8a0;
+  background-color: var(--g-lapis);
+  color: var(--g-ivory);
+}
+
+.gold-foil-text {
+  background: linear-gradient(
+    115deg,
+    #c9a24b 15%,
+    #f5efe2 48%,
+    #dfc073 72%,
+    #c9a24b 95%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.gold-arch-portal {
+  border-top-left-radius: 140px;
+  border-top-right-radius: 140px;
+}
+
+.gold-hairline {
+  border-color: rgba(201, 162, 75, 0.28);
+}
+
+.gold-double-frame {
+  box-shadow: inset 0 0 0 1px rgba(201, 162, 75, 0.22);
+}

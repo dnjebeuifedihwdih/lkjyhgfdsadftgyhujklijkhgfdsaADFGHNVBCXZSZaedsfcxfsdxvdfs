@@ -1,0 +1,24 @@
+.pharmacy-theme {
+  --p-mint: #e6f3ef;
+  --p-leaf: #0f6e5b;
+  --p-forest: #0a352c;
+  --p-canvas: #f7faf9;
+  --p-amber: #b45309;
+  --p-coral: #be123c;
+  background-color: var(--p-canvas);
+  color: var(--p-forest);
+}
+
+.clinical-surface {
+  background-color: #ffffff;
+  border: 1px solid rgba(10, 53, 44, 0.12);
+}
+
+.clinical-card-hover {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.clinical-card-hover:hover {
+  border-color: rgba(15, 110, 91, 0.45);
+  box-shadow: 0 10px 24px -12px rgba(10, 53, 44, 0.14);
+}

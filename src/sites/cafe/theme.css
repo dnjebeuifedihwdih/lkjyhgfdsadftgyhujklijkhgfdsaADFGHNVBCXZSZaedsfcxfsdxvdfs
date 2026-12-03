@@ -1,0 +1,8 @@
+.cafe-theme {
+  --c-linen: #faf7f2;
+  --c-kraft: #ede6d9;
+  --c-forest: #243a2e;
+  --c-roast: #3e271e;
+  background-color: var(--c-linen);
+  color: var(--c-roast);
+}

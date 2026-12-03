@@ -1,0 +1,19 @@
+.cosmetics-theme {
+  --cos-bg: #f8f7f8;
+  --cos-card: #ffffff;
+  --cos-stone: #f3eff1;
+  --cos-ink: #171416;
+  --cos-muted: #6b6467;
+  --cos-crimson: #9f1239;
+  --cos-rose: #db2777;
+  background-color: var(--cos-bg);
+  color: var(--cos-ink);
+}
+
+.cosmetics-scroll-row {
+  scrollbar-width: none;
+}
+
+.cosmetics-scroll-row::-webkit-scrollbar {
+  display: none;
+}

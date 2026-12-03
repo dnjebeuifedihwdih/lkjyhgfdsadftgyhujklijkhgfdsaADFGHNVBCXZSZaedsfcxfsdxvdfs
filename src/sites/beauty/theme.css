@@ -1,0 +1,20 @@
+.beauty-theme {
+  --b-cream: #f4ebdd;
+  --b-dark: #1a0f14;
+  --b-coral: #e8546b;
+  --b-apricot: #f6a87c;
+  --b-sage: #8a9a6b;
+  background-color: var(--b-cream);
+  color: var(--b-dark);
+}
+
+.beauty-arch {
+  border-top-left-radius: 9999px;
+  border-top-right-radius: 9999px;
+}
+
+.beauty-ticket-notch {
+  mask-image: radial-gradient(circle at 0 50%, transparent 14px, black 15px),
+    radial-gradient(circle at 100% 50%, transparent 14px, black 15px);
+  mask-composite: intersect;
+}

@@ -1,0 +1,18 @@
+.digital-theme {
+  --d-canvas: #f5f7fa;
+  --d-surface: #ffffff;
+  --d-ink: #0f172a;
+  --d-muted: #475569;
+  --d-blue: #1653e0;
+  --d-navy: #0c1f4a;
+  background-color: var(--d-canvas);
+  color: var(--d-ink);
+}
+
+.digital-scroll-row {
+  scrollbar-width: none;
+}
+
+.digital-scroll-row::-webkit-scrollbar {
+  display: none;
+}

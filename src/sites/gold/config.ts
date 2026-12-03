@@ -1,0 +1,258 @@
+import { StoryHighlight } from "../../shared/components/Stories";
+
+/**
+ * فایل تنظیمات مرکزی طلا و جواهری آرکا
+ * تمامی قیمت‌های پایه، محصولات، کلکسیون‌ها و اطلاعات گالری از اینجا مدیریت می‌شوند.
+ */
+export const GOLD_CONFIG = {
+  brand: {
+    name: "طلا و جواهری آرکا",
+    shortName: "زرگری آرکا",
+    latinTitle: "Arka Royal Goldsmith · Est. 1378",
+    tagline: "درخششی که ماندگار می‌شود",
+    description:
+      "تداوم هنر زرگری، قلم‌زنی و فیروزه‌کوبی اصیل ایرانی در عیار ۱۸ و ۲۴ با شناسنامه رسمی اصالت و فاکتور تفکیک‌شده اتحادیه.",
+    phone: "۰۹۱۲۳۴۵۶۷۸۹",
+    whatsappPhone: "989123456789",
+    instagram: "@arka.demo",
+    address: "تهران، بازار بزرگ (سرای زرگران پلاک ۲۴) و گالری فرشته",
+    hours: "شنبه تا پنج‌شنبه · ۱۰:۳۰ تا ۱۹:۳۰",
+    unionCode: "کد صنفی اتحادیه طلا و جواهر: ۷۵۰-۱۴۰۵",
+  },
+
+  // قیمت پایه شبیه‌سازی‌شده هر گرم طلای ۱۸ عیار به تومان (برای دمو)
+  baseGold18Price: 6420000,
+
+  media: {
+    // تصویر ماکرو انگشتر و دستبند طلا و فیروزه روی مخمل لاجوردی (نسبت ۴:۳)
+    heroCraft: "/src/assets/images/gold_hero_craft_1796300285599.jpg",
+    // تصویر سرویس عروس طلای ۱۸ عیار روی مخمل زرشکی تیره (نسبت ۳:۴)
+    bridalParure: "/src/assets/images/gold_bridal_parure_1796300285414.jpg",
+  },
+
+  stories: [
+    {
+      id: "g-st-1",
+      title: "سرویس فیروزه",
+      ringColor: "#2BA8A0",
+      coverImage: "/src/assets/images/gold_hero_craft_1796300285599.jpg",
+      coverText: "فیروزه نیشابور",
+      slides: [
+        {
+          id: "gs1-1",
+          title: "کالکشن فیروزه‌کوب نیشابور",
+          subtitle: "کارگاه استاد شریفیان · عیار ۱۸",
+          caption: "شبکه‌کاری دست‌ساز با مفتول‌های ۰٫۴ میلی‌متری طلای ۷۵۰ و نگین‌های اصیل فیروزه عجمی.",
+          gradient: "linear-gradient(160deg, #0B2A3A 0%, #154C63 100%)",
+          accentColor: "#C9A24B",
+          image: "/src/assets/images/gold_hero_craft_1796300285599.jpg",
+          metricValue: "۴۸ ساعت",
+          metricLabel: "زمان ساخت دست‌ساز هر قطعه",
+          ctaLabel: "مشاهده گالری محصولات",
+        },
+      ],
+    },
+    {
+      id: "g-st-2",
+      title: "سرویس عروس",
+      ringColor: "#C9A24B",
+      coverImage: "/src/assets/images/gold_bridal_parure_1796300285414.jpg",
+      coverText: "سرویس عروس",
+      slides: [
+        {
+          id: "gs2-1",
+          title: "تاج و طوق سلطنتی آرکا",
+          subtitle: "ویژه مراسم ۱۴۰۵",
+          caption: "طراحی متقارن اسلیمی با قابلیت تنظیم وزن بین ۳۵ تا ۶۵ گرم بر اساس بودجه عروس.",
+          gradient: "linear-gradient(160deg, #4A0F1A 0%, #1C0509 100%)",
+          accentColor: "#C9A24B",
+          image: "/src/assets/images/gold_bridal_parure_1796300285414.jpg",
+          ctaLabel: "درخواست مشاوره سرویس عروس",
+        },
+      ],
+    },
+    {
+      id: "g-st-3",
+      title: "عیارسنجی XRF",
+      ringColor: "#C9A24B",
+      coverImage: "/src/assets/images/gold_hero_craft_1796300285599.jpg",
+      coverText: "آزمایشگاه ری",
+      slides: [
+        {
+          id: "gs3-1",
+          title: "از شمش ۲۴ عیار تا پرداخت آینه‌ای",
+          subtitle: "آزمایشگاه عیارسنجی آرکا",
+          caption: "تمامی قطعات پیش از مهر نهایی تحت آزمون ری‌گیری و طیف‌سنجی XRF قرار می‌گیرند.",
+          gradient: "linear-gradient(160deg, #0B2A3A 0%, #061822 100%)",
+          accentColor: "#2BA8A0",
+          image: "/src/assets/images/gold_hero_craft_1796300285599.jpg",
+          ctaLabel: "محاسبه دقیق قیمت طلا",
+        },
+      ],
+    },
+    {
+      id: "g-st-4",
+      title: "شمش ۲۴ عیار",
+      ringColor: "#2BA8A0",
+      coverImage: "/src/assets/images/gold_bridal_parure_1796300285414.jpg",
+      coverText: "شمش آرکا",
+      slides: [
+        {
+          id: "gs4-1",
+          title: "شمش‌های گرمی با بسته‌بندی امنیتی",
+          subtitle: "از ۱ تا ۵۰ گرم · عیار ۹۹۵",
+          caption: "مناسب هدیه ماندگار و سرمایه‌گذاری با تضمین بازخرید در لحظه بدون کسر هزینه اضافی.",
+          gradient: "linear-gradient(160deg, #1E1B14 0%, #4A3916 100%)",
+          accentColor: "#C9A24B",
+          image: "/src/assets/images/gold_bridal_parure_1796300285414.jpg",
+          ctaLabel: "مشاهده طرح پس‌انداز طلا",
+        },
+      ],
+    },
+  ] as StoryHighlight[],
+
+  collections: [
+    { id: "ring", title: "انگشتر", count: "۲۸ اثر", desc: "سولیتر، فیروزه‌نشان و رکاب‌های قلم‌زنی" },
+    { id: "necklace", title: "گردنبند", count: "۱۹ اثر", desc: "طوق‌های اسلیمی و آویزهای ترنج" },
+    { id: "bracelet", title: "دستبند", count: "۲۴ اثر", desc: "بنگل‌های شبکه‌کاری و زنجیرهای دست‌ساز" },
+    { id: "earring", title: "گوشواره", count: "۲۲ اثر", desc: "آویزهای اشکی و جواهرنشان مجلسی" },
+    { id: "bridal", title: "سرویس عروس", count: "۱۱ اثر", desc: "مجموعه‌های کامل طوق، گوشواره و دستبند" },
+    { id: "bangle", title: "النگو", count: "۱۶ اثر", desc: "تک‌پوش و النگوهای آینه‌ای و دکمه‌دار" },
+    { id: "coin", title: "سکه و شمش", count: "۹ اثر", desc: "شمش‌های وکیوم عیار ۲۴ و پلاک هدیه" },
+  ],
+
+  products: [
+    {
+      id: "gp-1",
+      name: "انگشتر ترنج فیروزه نیشابور",
+      category: "انگشتر",
+      karat: 18,
+      weight: 6.4,
+      ajratPercent: 14,
+      profitPercent: 7,
+      image: "/src/assets/images/gold_hero_craft_1796300285599.jpg",
+      code: "ARK-750-104",
+      stone: "فیروزه شجری نیشابور",
+      craftsman: "استاد بهرام شریفیان",
+      engravable: true,
+      description: "شبکه‌کاری دست‌ساز با مفتول طلای ۱۸ عیار و نگین تراش‌خورده فیروزه اصیل نیشابور.",
+    },
+    {
+      id: "gp-2",
+      name: "سرویس کامل عروس شاه‌عباسی",
+      category: "سرویس عروس",
+      karat: 18,
+      weight: 42.8,
+      ajratPercent: 16,
+      profitPercent: 7,
+      image: "/src/assets/images/gold_bridal_parure_1796300285414.jpg",
+      code: "ARK-750-209",
+      stone: "مروارید پرورشی و برلیان اتمی",
+      craftsman: "استاد فریدون نادری",
+      engravable: false,
+      description: "طراحی قرینه الهام‌گرفته از شمسه و اسلیمی دوره صفویه، شامل گردنبند و گوشواره.",
+    },
+    {
+      id: "gp-3",
+      name: "دستبند شبکه‌باف خورجینی",
+      category: "دستبند",
+      karat: 18,
+      weight: 18.5,
+      ajratPercent: 15,
+      profitPercent: 7,
+      image: "/src/assets/images/gold_hero_craft_1796300285599.jpg",
+      code: "ARK-750-318",
+      stone: "فیروزه عجمی ریز",
+      craftsman: "استاد بهرام شریفیان",
+      engravable: true,
+      description: "قفل ضامن‌دار دولایه با انعطاف بالا روی مچ و حاشیه مرواریددوزی طلایی.",
+    },
+    {
+      id: "gp-4",
+      name: "شمش سرمایه‌گذاری ۱۰ گرمی آرکا",
+      category: "سکه و شمش",
+      karat: 24,
+      weight: 10.0,
+      ajratPercent: 4,
+      profitPercent: 3,
+      image: "/src/assets/images/gold_bridal_parure_1796300285414.jpg",
+      code: "ARK-995-401",
+      stone: "بدون نگین · خلوص ۹۹۵",
+      craftsman: "ضرابخانه مرکزی آرکا",
+      engravable: false,
+      description: "شمش طلای ۲۴ عیار در کارت وکیوم ضدجعل با کد رهگیری استاندارد و گواهی عیارسنجی.",
+    },
+    {
+      id: "gp-5",
+      name: "گوشواره آویز انار زرین",
+      category: "گوشواره",
+      karat: 21,
+      weight: 8.2,
+      ajratPercent: 12,
+      profitPercent: 7,
+      image: "/src/assets/images/gold_hero_craft_1796300285599.jpg",
+      code: "ARK-875-512",
+      stone: "یاقوت کبود سنتی",
+      craftsman: "استاد مریم کاشانی",
+      engravable: false,
+      description: "عیار ۲۱ خلیجی با درخشش زرد عمیق و قفل میخی ایمن دست‌ساز.",
+    },
+    {
+      id: "gp-6",
+      name: "النگو آینه‌ای گیسوبافت (جفت)",
+      category: "النگو",
+      karat: 18,
+      weight: 21.4,
+      ajratPercent: 9,
+      profitPercent: 7,
+      image: "/src/assets/images/gold_bridal_parure_1796300285414.jpg",
+      code: "ARK-750-607",
+      stone: "تراش الماسه‌خور",
+      craftsman: "کارگاه اصفهان",
+      engravable: true,
+      description: "مقاوم در برابر تغییر فرم با تراش لیزری چندوجهی برای انعکاس بیشینه نور.",
+    },
+  ],
+
+  craftChapters: [
+    {
+      num: "۰۱",
+      title: "گداخت و پالایش شمش",
+      subtitle: "تضمین خلوص ۷۵۰ و ۹۹۵",
+      text: "آغاز هر اثر با ذوب شمش خالص در کوره القایی و آلیاژسازی دقیق با مس و نقره عیار استاندارد برای دستیابی به رنگ طلایی گرم و ماندگار است.",
+    },
+    {
+      num: "۰۲",
+      title: "مفتول‌کشی و شکل‌دهی موم",
+      subtitle: "هندسه ترنج و اسلیمی",
+      text: "طرح اولیه ابتدا با مداد زرگری روی کاغذ پوستی ترسیم شده و سپس با دست به مفتول‌های ظریف و قالب‌های دقیق تبدیل می‌شود.",
+    },
+    {
+      num: "۰۳",
+      title: "مخراج‌کاری و فیروزه‌نشانی",
+      subtitle: "نصب سنگ بدون چسب",
+      text: "هر نگین فیروزه یا برلیان تنها با فشار چنگک‌های طلا و زیر میکروسکوپ درون خانه خود قفل می‌شود تا در طول سال‌ها جابه‌جا نشود.",
+    },
+    {
+      num: "۰۴",
+      title: "پرداخت آینه‌ای و مهر اصالت",
+      subtitle: "ثبت کد استاندارد T",
+      text: "در گام پایانی، سطح اثر با چرخ نمد و پودر الماس جلا داده شده و کد کارگاه آرکا همراه با فاکتور ممهور ثبت می‌گردد.",
+    },
+  ],
+
+  testimonials: [
+    {
+      id: "gt1",
+      author: "دکتر همایون صدیقی",
+      city: "تهران · الهیه",
+      text: "شفافیت فاکتور و تفکیک دقیق وزن سنگ و طلا در گالری آرکا مثال‌زدنی است. سرویس نامزدی دخترم دقیقاً سر موعد تحویل داده شد.",
+    },
+    {
+      id: "gt2",
+      author: "خانم فروغ معتمدی",
+      city: "اصفهان",
+      text: "ظرافت قلم‌زنی و قفل‌های محکم دستبندها نشان می‌دهد هنوز زرگری اصیل ایرانی زنده است.",
+    },
+  ],
+};
